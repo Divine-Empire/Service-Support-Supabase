@@ -183,6 +183,7 @@ export default function FollowUp() {
           CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           quotationNo: q?.quotation_no || "",
+          plannedAt: q?.follow_up_planned || "",
           basicAmount: q?.basic_amount ?? "",
           totalAmoutWithTex: q?.total_amount ?? "",
           quotationPdfLink: q?.quotation_pdf_link || "",
@@ -382,6 +383,8 @@ export default function FollowUp() {
       // 16 core pipeline properties
       timeStemp: ticketDetails.timeStemp || item.created_at || "",
       timestamp: item.created_at || "",
+      plannedAt: ticketDetails.plannedAt || "",
+      actualAt: item.created_at || "",
       ticketId: item.ticket_id || "",
       what_did_the_customer_say: item.what_did_customer_say || "",
       "client-attachment": item.client_attachment_url || "",

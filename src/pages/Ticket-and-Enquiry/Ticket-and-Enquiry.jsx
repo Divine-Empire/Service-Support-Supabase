@@ -76,6 +76,7 @@ export default function TicketAndEnquiry() {
         engineerAssign: row.engineer_assign || "",
         otp: row.otp || "",
         CREName: row.cre_name || "",
+        updatedBy: row.updated_by || "",
         currentStage: row.current_stage || "",
         enquiryItemList: row.enquiry_item_list || "",
         remarks: row.remarks || "",

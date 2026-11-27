@@ -42,7 +42,7 @@ export const COLUMNS = [
       )}
     </div>
   ) },
-  { key: "plannedDate", label: "Planned Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.tadaPlanned) },
+  { key: "plannedDate", label: "Planned", defaultVisible: true, strong: true, text: (r) => formatDate(r.tadaPlanned) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },
@@ -73,6 +73,8 @@ export const COLUMNS = [
   { key: "amount", label: "Amount", defaultVisible: true, tabs: ["history"], text: (r) => `₹${r.amount || "0"}` },
   { key: "otpVerificationPlanned", label: "OTP Verification Planned", defaultVisible: true, tabs: ["history"], text: (r) =>
     r.otpVerificationPlanned ? new Date(r.otpVerificationPlanned).toLocaleString("en-IN") : "" },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) =>
+    r.tadaActual ? new Date(r.tadaActual).toLocaleString("en-IN") : "" },
   { key: "delay", label: "Delay", defaultVisible: true, tabs: ["history"], cell: (r) => (
     <StatusBadge tone={delayTone(r.delayMinutes, { lateOnly: true })}>{formatDelay(r.delayMinutes, { lateOnly: true })}</StatusBadge>
   ) },

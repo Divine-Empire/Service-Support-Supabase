@@ -9,7 +9,7 @@ import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
-import { formatDate, formatDelayLabel, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
 const linkCell = (url) =>
   url ? (
@@ -35,6 +35,8 @@ const COLUMNS = [
   { key: "quotationCopy", label: "Quotation Copy", defaultVisible: false, cell: (r) => linkCell(r.quotationPdfLink) },
   { key: "invoiceNo", label: "Invoice Number", defaultVisible: true, strong: true, text: (r) => r.invoiceNo },
   { key: "invoiceCopy", label: "Invoice Copy", defaultVisible: false, cell: (r) => linkCell(r.invoiceCopy) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.certificatePlanned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.certificateActual) },
   { key: "numberOfCertificates", label: "No. of Certificates", defaultVisible: false, tabs: ["history"], text: (r) => r.numberOfCertificatesDocuments },
   { key: "trackingNo", label: "Tracking No.", defaultVisible: false, tabs: ["history"], text: (r) => r.courierTrackingNumber },
   { key: "remarks", label: "Remarks", defaultVisible: false, tabs: ["history"], text: (r) => r.remarks },
@@ -106,6 +108,7 @@ export default function CalibrationCertificate() {
         .select("ticket_id, invoice_no_nabl, invoice_no_service, invoice_no_spare, attachment_nabl, attachment_service, attachment_spare")
         .in("ticket_id", ticketIds);
 
+      const plannedByTicket = new Map((calibrationRows || []).map((c) => [c.ticket_id, c.calibration_certificate_planned]));
       const certificateByTicket = new Map((certificateRows || []).map((c) => [c.ticket_id, c]));
       const quotationByTicket = new Map((quotationRows || []).map((q) => [q.ticket_id, q]));
       const invoiceByTicket = new Map((invoiceFullRows || []).map((i) => [i.ticket_id, i]));
@@ -128,6 +131,7 @@ export default function CalibrationCertificate() {
           enquiryType: t.enquiry_type || "",
           quotationNo: q?.quotation_no || "",
           quotationPdfLink: q?.quotation_pdf_link || "",
+          certificatePlanned: plannedByTicket.get(t.ticket_id) || "",
           invoiceNo: inv?.invoice_no_nabl || inv?.invoice_no_service || inv?.invoice_no_spare || "",
           invoiceCopy: inv?.attachment_nabl || inv?.attachment_service || inv?.attachment_spare || "",
         };
@@ -136,6 +140,7 @@ export default function CalibrationCertificate() {
         if (cert) {
           history.push({
             ...base,
+            certificateActual: cert.created_at || "",
             numberOfCertificatesDocuments: cert.number_of_certificates_documents ?? "",
             courierTrackingNumber: cert.courier_tracking_number || "",
             remarks: cert.remarks || "",

@@ -118,6 +118,6 @@ export const COLUMNS = [
     isSiteVisitRow(r) ? <Button variant="outline" size="sm" onClick={() => onEnquiry(r)}>Enquiry</Button> : <></>
   ) },
   { key: "materialRcvd", label: "Material Rcvd", defaultVisible: false, text: (r) => r["Actual material rcvd"] || "0" },
-  { key: "planned", label: "Planned", defaultVisible: false, text: (r) => formatDateTime(r._planned1) },
-  { key: "actual", label: "Actual", defaultVisible: false, tabs: ["history"], text: (r) => formatDateTime(r._actual1) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r._planned1) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r._actual1) },
 ];

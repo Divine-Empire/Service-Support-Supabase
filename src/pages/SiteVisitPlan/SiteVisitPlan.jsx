@@ -40,6 +40,10 @@ export default function SiteVisitPlan() {
       if (followUpError) throw followUpError;
 
       // Latest non-null site_visit_planned per ticket.
+      const plannedByTicket = new Map();
+      (followUpRows || []).forEach((f) => {
+        if (!plannedByTicket.has(f.ticket_id)) plannedByTicket.set(f.ticket_id, f.site_visit_planned);
+      });
       const ticketIds = [...new Set((followUpRows || []).map((f) => f.ticket_id))];
 
       if (ticketIds.length === 0) {
@@ -113,6 +117,7 @@ export default function SiteVisitPlan() {
           siteName: t.site_address || "",
           warrantyCheck: warrantyByTicket.get(t.ticket_id) || "",
           enquiryType: t.enquiry_type || "",
+          plannedAt: plannedByTicket.get(t.ticket_id) || "",
         };
 
         const rows = siteVisitRowsByTicket.get(t.ticket_id) || [];
@@ -129,6 +134,7 @@ export default function SiteVisitPlan() {
             transportation: activeSv.transportation || "",
             expectedCompletionDate: activeSv.date_of_visit || "",
             type: "Site Visit",
+            actualAt: activeSv.created_at || "",
           });
         } else {
           // No active plan — either never planned, or every past attempt was

@@ -16,7 +16,7 @@ import { useClientList } from "../../hooks/useClientList";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
-import { formatDate, formatDelayLabel, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
 const linkCell = (url) =>
   url ? (
@@ -33,6 +33,8 @@ const COLUMNS = [
     <Button size="sm" variant="outline" onClick={() => onProcess(r)} data-testid={`button-dispatch-${r.ticketId}`}>Process</Button>
   ) },
   { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 220, text: (r) => r.companyName },
   { key: "clientName", label: "Person Name", defaultVisible: true, text: (r) => r.clientName },
@@ -106,6 +108,7 @@ export default function SpareDispatchDetails() {
 
       if (dispatchError) throw dispatchError;
 
+      const plannedByTicket = new Map((invoiceRows || []).map((i) => [i.ticket_id, i.spare_dispatch_planned]));
       const invoiceByTicket = new Map((invoiceFullRows || []).map((i) => [i.ticket_id, i]));
       const dispatchByTicket = new Map((dispatchRows || []).map((d) => [d.ticket_id, d]));
 
@@ -119,6 +122,7 @@ export default function SpareDispatchDetails() {
           ticketId: t.ticket_id,
           ticketUuid: t.uuid,
           timeStemp: t.created_at || "",
+          planned: plannedByTicket.get(t.ticket_id) || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
@@ -141,6 +145,7 @@ export default function SpareDispatchDetails() {
             dispatchDate: d.dispatch_date || "",
             courierTransportDetails: d.courier_transport_details || "",
             biltyCopyAttachment: d.bilty_copy_attachment || "",
+            actual: d.created_at || "",
             delayMinutes: d.delay_minutes,
           });
         } else {

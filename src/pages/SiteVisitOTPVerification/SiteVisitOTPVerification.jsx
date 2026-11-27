@@ -32,8 +32,10 @@ export default function SiteVisitOTPVerification() {
       // Personal-vehicle tickets skip TADA: Site Visit Plan stamps site_visit_otp_planned directly.
       const { data: pvRows, error: pvError } = await supabase
         .from("sss_site_visit")
-        .select("ticket_id, ticket_uuid")
-        .not("site_visit_otp_planned", "is", null);
+        .select("ticket_id, ticket_uuid, site_visit_otp_planned, created_at")
+        .not("site_visit_otp_planned", "is", null)
+        .is("rescheduled_at", null)
+        .order("created_at", { ascending: false });
 
       if (pvError) throw pvError;
 
@@ -44,6 +46,10 @@ export default function SiteVisitOTPVerification() {
         setHistoryData([]);
         return;
       }
+
+      // Latest active site-visit row per ticket (rows are newest-first).
+      const svPlannedByTicket = new Map();
+      (pvRows || []).forEach((r) => { if (!svPlannedByTicket.has(r.ticket_id)) svPlannedByTicket.set(r.ticket_id, r.site_visit_otp_planned); });
 
       const tadaByTicket = new Map((tadaRows || []).map((t) => [t.ticket_id, t]));
 
@@ -84,6 +90,7 @@ export default function SiteVisitOTPVerification() {
           svEngineer: engineersByTicket.get(t.ticket_id)?.siteVisit || "",
           vcEngineer: engineersByTicket.get(t.ticket_id)?.videoCall || "",
           CREName: t.cre_name || "",
+          plannedDate: svPlannedByTicket.get(t.ticket_id) || tada?.otp_verification_planned || "",
           travelDate: tada?.travel_date || "",
           returnDate: tada?.return_date || "",
           // Live/regeneratable OTP for this stage (tickets.site_visit_otp,
@@ -95,6 +102,7 @@ export default function SiteVisitOTPVerification() {
         if (otp) {
           history.push({
             ...base,
+            actualDate: otp.created_at || "",
             siteVisitDate: otp.site_visit_date || "",
             otpVerification: otp.otp_entered || "",
             serviceReportFile: otp.service_report_file || "",

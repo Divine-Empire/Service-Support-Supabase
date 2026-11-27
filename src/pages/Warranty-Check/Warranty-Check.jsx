@@ -16,7 +16,7 @@ import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
-import { formatDate, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, delayTone } from "../../lib/format";
 
 const billLink = (r) =>
   r.billAttachment ? (
@@ -53,6 +53,8 @@ const COLUMNS = [
   { key: "category", label: "Category", defaultVisible: true, text: (r) => r.category },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: false, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
+  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "warrantyCheck", label: "Warranty Check", defaultVisible: true, tabs: ["history"], cell: (r) => (
     <StatusBadge tone={r.warrantyCheck === "yes" ? "success" : "danger"}>{r.warrantyCheck === "yes" ? "Yes" : "No"}</StatusBadge>
   ) },
@@ -108,6 +110,7 @@ export default function WarrantyCheck() {
           ticketId: t.ticket_id,
           ticketUuid: t.uuid,
           timeStemp: t.created_at || "",
+          planned: t.warranty_check_planned || "",
           sourceOfEnquiry: t.source_of_enquiry || "",
           callType: t.call_type || "",
           enquiryReceiverName: t.enquiry_receiver_name || "",
@@ -131,6 +134,7 @@ export default function WarrantyCheck() {
           history.push({
             ...base,
             actual3: w.created_at || "",
+            actual: w.created_at || "",
             warrantyCheck: w.warranty_check || "",
             billNumber: w.bill_number || "",
             billAttachment: w.bill_attachment || "",

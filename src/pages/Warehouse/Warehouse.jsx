@@ -17,7 +17,7 @@ import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
 import { fetchEngineerNames } from "../../lib/supabase/engineers";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
-import { formatDate, formatDelayLabel, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
 const PRIORITY_TONE = { high: "danger", medium: "warning" };
 
@@ -27,6 +27,7 @@ const COLUMNS = [
     <Button onClick={() => onProcess(r)} size="sm" className="font-semibold">PROCESS</Button>
   ) },
   { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: true, tabs: ["pending"], text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: true, tabs: ["pending"], text: (r) => r.callType },
@@ -40,7 +41,7 @@ const COLUMNS = [
   ) },
   { key: "dateOfRepair", label: "Date of Repair", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.dateOfRepair) },
   { key: "remarks", label: "Remarks", defaultVisible: true, tabs: ["history"], wrap: true, width: 200, text: (r) => r.remarks },
-  { key: "actualDate", label: "Actual Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.actual7) },
+  { key: "actualDate", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual7) },
   { key: "delay", label: "Delay", defaultVisible: true, tabs: ["history"], cell: (r) => (
     <StatusBadge tone={delayTone(r.delayMinutes)}>{formatDelayLabel(r.delayMinutes)}</StatusBadge>
   ) },
@@ -108,6 +109,7 @@ export default function Warehouse() {
 
       if (warehouseError) throw warehouseError;
 
+      const plannedByTicket = new Map((warrantyRows || []).map((w) => [w.ticket_id, w.warehouse_planned]));
       const warehouseByTicket = new Map((warehouseRows || []).map((w) => [w.ticket_id, w]));
 
       const pending = [];
@@ -118,6 +120,7 @@ export default function Warehouse() {
           ticketId: t.ticket_id,
           ticketUuid: t.uuid,
           timeStemp: t.created_at || "",
+          planned: plannedByTicket.get(t.ticket_id) || "",
           sourceOfEnquiry: t.source_of_enquiry || "",
           callType: t.call_type || "",
           enquiryReceiverName: t.enquiry_receiver_name || "",

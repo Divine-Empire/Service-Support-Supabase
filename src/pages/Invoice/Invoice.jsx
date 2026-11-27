@@ -39,7 +39,7 @@ export default function Invoice() {
       // (every ticket passes CRM Verification first).
       const { data: crmPlannedRows, error: crmPlannedError } = await supabase
         .from("sss_crm_verification")
-        .select("ticket_id")
+        .select("ticket_id, invoice_planned")
         .not("invoice_planned", "is", null);
 
       if (crmPlannedError) throw crmPlannedError;
@@ -96,6 +96,7 @@ export default function Invoice() {
 
       const invoiceByTicket = new Map((invoiceRows || []).map((i) => [i.ticket_id, i]));
 
+      const invoicePlannedByTicket = new Map((crmPlannedRows || []).map((o) => [o.ticket_id, o.invoice_planned]));
       const pending = [];
       const history = [];
 
@@ -126,6 +127,7 @@ export default function Invoice() {
           seniorApproval: orderReceived?.senior_approval || "",
           advancePaymentAttachment: orderReceived?.advance_payment_attachment || "",
           clientApproval: orderReceived?.client_attachment_url || "",
+          planned: invoicePlannedByTicket.get(t.ticket_id) || "",
         };
 
         const inv = invoiceByTicket.get(t.ticket_id);
@@ -154,6 +156,7 @@ export default function Invoice() {
             // time as the original submission, not "now" (which would quietly
             // shift the TAT deadline just because of an unrelated edit).
             invoiceCreatedAt: inv.created_at || null,
+            actual: inv.created_at || "",
           });
         } else {
           pending.push(base);

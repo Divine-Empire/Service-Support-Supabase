@@ -1,5 +1,5 @@
 import { Button } from "../../components/ui/button";
-import { formatDate } from "../../lib/format";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 // Column definitions for the Follow-Up tables. `text(row)` is the plain value
 // (used for CSV export and as the default cell); `cell(row)` overrides the
@@ -33,6 +33,7 @@ export const PENDING_COLUMNS = [
   { key: "action", label: "Action", fixed: true, width: 120 },
   col("date", "Date", (r) => formatDate(r.timeStemp), { defaultVisible: true, width: 120, strong: true }),
   col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, width: 120, strong: true }),
+  col("planned", "Planned", (r) => formatDateTime(r.plannedAt), { defaultVisible: true, width: 160 }),
   col("enquiryType", "Enquiry Type", (r) => r.enquiryType || "-"),
   col("sourceOfEnquiry", "Source of enquiry", (r) => r.sourceOfEnquiry),
   col("callType", "Call type", (r) => r.callType),
@@ -70,6 +71,8 @@ export const HISTORY_COLUMNS = [
   { key: "action", label: "Action", fixed: true, width: 120 },
   col("date", "Date", (r) => formatDate(r.timeStemp), { defaultVisible: true, strong: true }),
   col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, strong: true }),
+  col("planned", "Planned", (r) => formatDateTime(r.plannedAt), { defaultVisible: true, width: 160 }),
+  col("actual", "Actual", (r) => formatDateTime(r.actualAt), { defaultVisible: true, width: 160 }),
   col("enquiryType", "Enquiry Type", (r) => r.enquiryType || "-"),
   col("sourceOfEnquiry", "Source of enquiry", (r) => r.sourceOfEnquiry),
   col("callType", "Call type", (r) => r.callType),

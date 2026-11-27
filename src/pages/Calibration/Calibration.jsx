@@ -9,7 +9,7 @@ import { useToast } from "../../hooks/use-toast";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
-import { formatDate, formatDateTimeShort, formatDelayLabel, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, formatDateTimeShort, formatDelayLabel, delayTone } from "../../lib/format";
 import { CalibrationStatusCell, CalibrationStatusBadge } from "./calibrationStatus";
 
 const linkCell = (url) =>
@@ -38,7 +38,8 @@ const COLUMNS = [
   { key: "invoiceCopy", label: "Invoice Copy", defaultVisible: true, tabs: ["history"], cell: (r) => linkCell(r.invoiceCopy) },
   { key: "invoiceDate", label: "Invoice Date", defaultVisible: true, text: (r) => formatDate(r.invoiceDate) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
-  { key: "calibrationPlanned", label: "Calibration Planned", defaultVisible: true, text: (r) => formatDateTimeShort(r.calibrationPlanned) },
+  { key: "calibrationPlanned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.calibrationPlanned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.calibrationActual) },
   { key: "status", label: "Status", defaultVisible: true, cell: (r, { tab, onStatusSave }) =>
     tab === "pending" ? <CalibrationStatusCell row={r} onSave={onStatusSave} /> : <CalibrationStatusBadge status={r.calibrationStatus} /> },
   { key: "statusUpdated", label: "Status Updated", defaultVisible: true, text: (r) => formatDateTimeShort(r.calibrationStatusUpdatedAt) },
@@ -165,6 +166,7 @@ export default function Calibration() {
         if (cal) {
           history.push({
             ...base,
+            calibrationActual: cal.created_at || "",
             calibrationDate: cal.calibration_date || "",
             calibrationPeriodMonth: cal.calibration_period_month ?? "",
             calibrationDueDate: cal.calibration_due_date || "",

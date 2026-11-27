@@ -1,7 +1,7 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
 import { Eye } from "lucide-react";
-import { formatDate, formatDelayLabel, delayTone } from "../../lib/format";
+import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
 const linkCell = (url, label = "View") =>
   url ? (
@@ -45,6 +45,8 @@ export const COLUMNS = [
     </Button>
   ) },
   { key: "quotationPdf", label: "Quotation PDF", defaultVisible: true, tabs: ["pending"], cell: (r) => linkCell(r.quotationPdfLink, "View PDF") },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "invoiceDate", label: "Invoice Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.invoiceDate) },
   { key: "invoicePostedBy", label: "Invoice Posted By", defaultVisible: true, tabs: ["history"], text: (r) => r.invoicePostedBy },
   { key: "invoiceNoNABL", label: "Invoice No (NABL)", defaultVisible: true, tabs: ["history"], text: (r) => r.invoiceNoNABL },

@@ -1,6 +1,6 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
-import { formatDate } from "../../lib/format";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 // Engineer cell: current engineer, plus the "Rescheduled" log on pending rows (migration 0054).
 const engineerCell = (r) => {
@@ -41,6 +41,8 @@ export const COLUMNS = [
   ) },
   { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.plannedAt) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actualAt) },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },

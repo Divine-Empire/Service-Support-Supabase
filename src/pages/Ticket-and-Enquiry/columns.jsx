@@ -25,4 +25,5 @@ export const COLUMNS = [
   { key: "category", label: "Category", defaultVisible: true, text: (r) => r.category },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: true, wrap: true, width: 250, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
+  { key: "updatedBy", label: "Updated By", defaultVisible: true, text: (r) => r.updatedBy },
 ];

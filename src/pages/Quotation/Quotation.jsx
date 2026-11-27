@@ -39,6 +39,9 @@ export default function Quotation() {
 
       if (warrantyError) throw warrantyError;
 
+      const plannedByTicket = new Map(
+        (warrantyRows || []).map((w) => [w.ticket_id, w.quotation_planned])
+      );
       const ticketIds = (warrantyRows || []).map((w) => w.ticket_id);
 
       if (ticketIds.length === 0) {
@@ -123,6 +126,8 @@ export default function Quotation() {
           ticketId: t.ticket_id,
           ticketUuid: t.uuid,
           timeStemp: t.created_at || "",
+          planned: plannedByTicket.get(t.ticket_id) || "",
+          actual: q?.created_at || "",
           enquiryType: t.enquiry_type || "",
           sourceOfEnquiry: t.source_of_enquiry || "",
           callType: t.call_type || "",
@@ -245,6 +250,7 @@ export default function Quotation() {
       <ListToolbar
         list={list}
         searchPlaceholder="Search by ticket ID, client, company, phone or quotation no..."
+        filtersInDialog
         actions={
           <Button
             size="sm"

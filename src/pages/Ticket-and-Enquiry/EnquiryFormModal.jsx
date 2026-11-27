@@ -394,6 +394,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           remarks: newEnquiryData.remarks || "",
           otp: videoCallOtp,
           cre_name: userName || "",
+          updated_by: userName || null,
           // Stamps this ticket ready for the next stage (Warranty-Check):
           // this row's own submit-time timestamp + tat_config['Warranty-Check'].
           // See stagePlanning.js.

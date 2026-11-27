@@ -1,6 +1,6 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
-import { formatDate } from "../../lib/format";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 export const isOtpVerified = (r) => r.otpVarificationStatus === "Yes" || r.otpVarificationStatus === "Verified";
 export const otpLabel = (r) => (isOtpVerified(r) ? "Verified" : r.otpVarificationStatus === "Skipped" ? "Skipped" : "Not Verified");
@@ -14,7 +14,8 @@ export const COLUMNS = [
     </Button>
   ) },
   { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
-  { key: "plannedDate", label: "Planned Date", defaultVisible: true, text: (r) => formatDate(r.plannedDate) },
+  { key: "plannedDate", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.plannedDate) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual2) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },

@@ -136,6 +136,7 @@ export default function TADA() {
         if (tada) {
           history.push({
             ...base,
+            tadaActual: tada.created_at || "",
             travelDate: tada.travel_date || "",
             returnDate: tada.return_date || "",
             destinationInput: tada.destination || "",

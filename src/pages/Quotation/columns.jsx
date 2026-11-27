@@ -1,5 +1,6 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
+import { formatDateTime } from "../../lib/format";
 
 // Kept local: an unparseable value is shown as-is (lib/format returns "").
 const formatDate = (dateString) => {
@@ -65,6 +66,8 @@ export const COLUMNS = [
   { key: "otpStatus", label: "OTP Status", defaultVisible: false, tabs: ["pending"], cell: (r) => (
     r.otpVarificationStatus ? <StatusBadge>{r.otpVarificationStatus}</StatusBadge> : ""
   ) },
+  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
+  { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "quotationNo", label: "Quotation No.", defaultVisible: true, text: (r) => r.quotationNo },
   { key: "basicValue", label: "Quotation Basic Value", defaultVisible: true, tabs: ["pending"], text: (r) => (
     r.basicAmount !== null && r.basicAmount !== undefined ? String(r.basicAmount).trim() || "0" : "N/A"
