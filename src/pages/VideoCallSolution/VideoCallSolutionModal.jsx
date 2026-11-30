@@ -31,20 +31,6 @@ const readOtpGenerations = () => {
   }
 };
 
-// "HH:MM" (24h, as stored in sss_tickets.video_call_time) -> "hh:mm AM/PM"
-// for the OTP-resend WhatsApp message
-const formatTime12hrFromHHMM = (timeStr) => {
-  if (!timeStr || !timeStr.includes(":")) return timeStr || "";
-  const [hStr, mStr] = timeStr.split(":");
-  let h = parseInt(hStr, 10);
-  const m = parseInt(mStr, 10);
-  if (isNaN(h) || isNaN(m)) return timeStr;
-  const period = h >= 12 ? "PM" : "AM";
-  h = h % 12;
-  if (h === 0) h = 12;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
-};
-
 // Solution / reschedule / cancel form for one pending ticket. Render it only while a ticket is
 // selected. onClose closes it; onSaved runs after a saved attempt (page reloads its lists);
 // onCancelled(ticketId) runs after a cancellation (page drops the ticket from Pending).
@@ -416,8 +402,8 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
         ticketId: selectedTicket.ticketId,
         issue: selectedTicket.mentionIssue,
         engineerName: selectedTicket.engineerAssign,
-        dateStr: formatDate(selectedTicket.timeStemp),
-        timeStr: formatTime12hrFromHHMM(selectedTicket.videoCallTime),
+        dateStr: formatDate(String(selectedTicket.videoCallTime || "").includes("T") ? selectedTicket.videoCallTime.split("T")[0] : selectedTicket.timeStemp),
+        timeStr: formatTime12hr(selectedTicket.videoCallTime),
         otp: sixDigitNumber1,
       }).then(({ success, error }) => {
         if (!success) {

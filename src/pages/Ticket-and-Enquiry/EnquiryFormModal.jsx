@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import TimePicker12 from "../../components/ui/time-picker-12";
 import {
   Select,
   SelectContent,
@@ -44,10 +43,15 @@ const EMPTY_FORM = {
   videoCall: "",
   subCategory: "",
   videoCallTime: "",
+  sitePersonName: "",
+  sitePersonNumber: "",
   engineerAssign: "",
-  enquiryItemList: "",
+  ticketAttachment: "",
   remarks: "",
 };
+
+// sss_tickets.video_call_time is one text column: new rows hold the local date-time
+// "YYYY-MM-DDTHH:MM" (what <input type="datetime-local"> uses); legacy rows hold just "HH:MM".
 
 const splitList = (v) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : []);
 
@@ -85,9 +89,11 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         machinePhoto: ticket.machinePhoto || "",
         videoCall: ticket.videoCall || "",
         subCategory: ticket.subCategory || "",
-        videoCallTime: ticket.videoCallTime || "",
+        videoCallTime: String(ticket.videoCallTime || "").includes("T") ? String(ticket.videoCallTime).slice(0, 16) : "",
+        sitePersonName: ticket.sitePersonName || "",
+        sitePersonNumber: ticket.sitePersonNumber || "",
         engineerAssign: ticket.engineerAssign || "",
-        enquiryItemList: ticket.enquiryItemList || "",
+        ticketAttachment: ticket.ticketAttachment || "",
         remarks: ticket.remarks || "",
         }
       : EMPTY_FORM
@@ -105,7 +111,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
     machinePhoto: null,
   });
   // Same held-until-submit pattern as warehouseFiles above.
-  const [enquiryItemListFile, setEnquiryItemListFile] = useState(null);
+  const [ticketAttachmentFile, setTicketAttachmentFile] = useState(null);
 
   // Just holds the picked file for later — actual upload happens at submit
   // time in handleNewEnquirySubmit, so cancelling the form uploads nothing.
@@ -133,17 +139,17 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
 
   // Same held-until-submit pattern as the warehouse attachments above —
   // optional, applies to every ticket regardless of service location.
-  const handleEnquiryItemListFileSelect = (file) => {
-    setEnquiryItemListFile(file);
+  const handleTicketAttachmentFileSelect = (file) => {
+    setTicketAttachmentFile(file);
   };
 
-  const removeEnquiryItemListFile = () => {
-    setEnquiryItemListFile(null);
-    setNewEnquiryData((prev) => ({ ...prev, enquiryItemList: "" }));
+  const removeTicketAttachmentFile = () => {
+    setTicketAttachmentFile(null);
+    setNewEnquiryData((prev) => ({ ...prev, ticketAttachment: "" }));
   };
 
-  const uploadEnquiryItemListFile = async (file) => {
-    const path = `enquiry_item_list/${Date.now()}_${file.name}`;
+  const uploadTicketAttachmentFile = async (file) => {
+    const path = `ticket_attachment/${Date.now()}_${file.name}`;
 
     const { error: uploadError } = await supabase.storage
       .from("ticket_enquiry")
@@ -236,16 +242,23 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
       return;
     }
     if (newEnquiryData.videoCall === "Yes") {
-      if (!newEnquiryData.videoCallTime) {
-        toast({ title: "Validation Error", description: "Video-Call Time is required", variant: "destructive" });
+      // A legacy ticket (time only, no date) may be re-saved without picking a date-time.
+      const legacyTimeOnly = isEditMode && !newEnquiryData.videoCallTime && /^\d{1,2}:\d{2}$/.test(String(editingTicket?.videoCallTime || "").trim());
+      if (!newEnquiryData.videoCallTime && !legacyTimeOnly) {
+        toast({ title: "Validation Error", description: "Video-Call Date & Time is required", variant: "destructive" });
         return;
       }
-      if (!isValidVideoCallTime(newEnquiryData.videoCallTime)) {
+      if (newEnquiryData.videoCallTime && !isValidVideoCallTime(newEnquiryData.videoCallTime.split("T")[1])) {
         toast({ title: "Validation Error", description: "Video Call time must be between 9:30 AM and 7:30 PM.", variant: "destructive" });
         return;
       }
       if (!newEnquiryData.engineerAssign) {
         toast({ title: "Validation Error", description: "Engineer-Assigned is required", variant: "destructive" });
+        return;
+      }
+      const sitePhone = (newEnquiryData.sitePersonNumber || "").trim();
+      if (sitePhone && !/^\d{10}$/.test(sitePhone)) {
+        toast({ title: "Validation Error", description: "Site-Person Number must be 10 digits", variant: "destructive" });
         return;
       }
     }
@@ -288,6 +301,11 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
 
     setIsSubmitting(true);
     const isLocWarehouse = newEnquiryData.serviceLocation?.trim() === "Warehouse";
+    const isVideoCall = newEnquiryData.videoCall === "Yes";
+    // One text value: "YYYY-MM-DDTHH:MM" (local), or the bare time for a legacy ticket.
+    const videoCallTimeValue = !isVideoCall
+      ? ""
+      : newEnquiryData.videoCallTime || (isEditMode ? String(editingTicket?.videoCallTime || "").trim() : "");
 
     try {
       let challanCopyUrl = newEnquiryData.challanCopy || "";
@@ -307,9 +325,9 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
 
       // Optional, regardless of service location — unlike the warehouse
       // attachments above.
-      let enquiryItemListUrl = newEnquiryData.enquiryItemList || "";
-      if (enquiryItemListFile) {
-        enquiryItemListUrl = await uploadEnquiryItemListFile(enquiryItemListFile);
+      let ticketAttachmentUrl = newEnquiryData.ticketAttachment || "";
+      if (ticketAttachmentFile) {
+        ticketAttachmentUrl = await uploadTicketAttachmentFile(ticketAttachmentFile);
       }
 
       if (isEditMode && editingTicket) {
@@ -333,9 +351,11 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           machine_photo: machinePhotoUrl,
           video_call: newEnquiryData.videoCall || "",
           sub_category: newFormSelectedCategories.join(", "),
-          video_call_time: newEnquiryData.videoCallTime || "",
+          video_call_time: videoCallTimeValue,
+          site_person_name: isVideoCall ? (newEnquiryData.sitePersonName || "").trim() : "",
+          site_person_number: isVideoCall ? (newEnquiryData.sitePersonNumber || "").trim() : "",
           engineer_assign: newEnquiryData.engineerAssign || "",
-          enquiry_item_list: enquiryItemListUrl,
+          ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
           updated_at: new Date().toISOString(),
           updated_by: userName || null,
@@ -388,9 +408,11 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           machine_photo: machinePhotoUrl,
           video_call: newEnquiryData.videoCall || "",
           sub_category: newFormSelectedCategories.join(", "),
-          video_call_time: newEnquiryData.videoCallTime || "",
+          video_call_time: videoCallTimeValue,
+          site_person_name: isVideoCall ? (newEnquiryData.sitePersonName || "").trim() : "",
+          site_person_number: isVideoCall ? (newEnquiryData.sitePersonNumber || "").trim() : "",
           engineer_assign: newEnquiryData.engineerAssign || "",
-          enquiry_item_list: enquiryItemListUrl,
+          ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
           otp: videoCallOtp,
           cre_name: userName || "",
@@ -456,8 +478,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
               ticketId: result.ticketId,
               issue: newEnquiryData.mentionIssue,
               engineerName: newEnquiryData.engineerAssign,
-              dateStr: formatDate(submittedAt),
-              timeStr: formatTime12hr(newEnquiryData.videoCallTime),
+              dateStr: formatDate(newEnquiryData.videoCallTime.split("T")[0] || submittedAt),
+              timeStr: formatTime12hr(newEnquiryData.videoCallTime.split("T")[1] || ""),
               otp: videoCallOtp,
             }).then(({ success, error, engineerNotified, engineerError }) => {
               if (!success) {
@@ -803,8 +825,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                 </div>
               </div>
 
-              <div className={`md:col-span-2 grid grid-cols-1 ${newEnquiryData.videoCall === "Yes" ? "md:grid-cols-3" : "md:grid-cols-2"} gap-4`}>
-                <div className="space-y-1">
+              <div className={`md:col-span-2 grid grid-cols-1 ${newEnquiryData.videoCall === "Yes" ? "md:grid-cols-6" : "md:grid-cols-2"} gap-4`}>
+                <div className={`space-y-1${newEnquiryData.videoCall === "Yes" ? " md:col-span-2" : ""}`}>
                   <Label htmlFor="tk-videoCall" className="text-sm">Video-Call *</Label>
                   <Select
                     value={newEnquiryData.videoCall || ""}
@@ -822,14 +844,15 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
 
                 {newEnquiryData.videoCall === "Yes" && (
                   <>
-                    <div className="space-y-1 animate-in fade-in duration-300">
-                      <Label className="text-sm">Video-Call Time (9:30 AM - 7:30 PM) *</Label>
-                      <TimePicker12
+                    <div className="space-y-1 animate-in fade-in duration-300 md:col-span-2">
+                      <Label htmlFor="tk-videoCallTime" className="text-sm">Video-Call Time (9:30 AM-7:30 PM)*</Label>
+                      <Input id="tk-videoCallTime"
+                        type="datetime-local"
                         value={newEnquiryData.videoCallTime || ""}
-                        onChange={(val) => setNewEnquiryData(prev => ({ ...prev, videoCallTime: val }))}
+                        onChange={(e) => setNewEnquiryData(prev => ({ ...prev, videoCallTime: e.target.value }))}
                       />
                     </div>
-                    <div className="space-y-1 animate-in fade-in duration-300">
+                    <div className="space-y-1 animate-in fade-in duration-300 md:col-span-2">
                       <Label htmlFor="tk-engineer" className="text-sm">Engineer-Assigned *</Label>
                       <Select
                         onValueChange={(value) => setNewEnquiryData(prev => ({ ...prev, engineerAssign: value }))}
@@ -848,6 +871,25 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                             ))}
                         </SelectContent>
                       </Select>
+                    </div>
+                    <div className="space-y-1 animate-in fade-in duration-300 md:col-span-3">
+                      <Label htmlFor="tk-sitePersonName" className="text-sm">Site-Person Name</Label>
+                      <Input id="tk-sitePersonName"
+                        value={newEnquiryData.sitePersonName || ""}
+                        onChange={(e) => setNewEnquiryData(prev => ({ ...prev, sitePersonName: e.target.value }))}
+                        placeholder="Enter site person name"
+                      />
+                    </div>
+                    <div className="space-y-1 animate-in fade-in duration-300 md:col-span-3">
+                      <Label htmlFor="tk-sitePersonNumber" className="text-sm">Site-Person Number</Label>
+                      <Input id="tk-sitePersonNumber"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={newEnquiryData.sitePersonNumber || ""}
+                        onChange={(e) => setNewEnquiryData(prev => ({ ...prev, sitePersonNumber: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+                        placeholder="Enter 10-digit number"
+                      />
                     </div>
                   </>
                 )}
@@ -1110,41 +1152,41 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="tk-itemList" className="text-sm">Enquiry-Item-List</Label>
-                {enquiryItemListFile ? (
+                <Label htmlFor="tk-ticketAttachment" className="text-sm">Ticket-Attachment</Label>
+                {ticketAttachmentFile ? (
                   <div className="flex items-center justify-between border border-brand-200 rounded-md p-2 bg-brand-50 text-brand-800 text-sm">
-                    <span className="truncate max-w-[200px]" title={enquiryItemListFile.name}>
-                      {enquiryItemListFile.name}
+                    <span className="truncate max-w-[200px]" title={ticketAttachmentFile.name}>
+                      {ticketAttachmentFile.name}
                     </span>
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={removeEnquiryItemListFile}
+                      onClick={removeTicketAttachmentFile}
                       className="text-red-500 hover:text-red-700 h-8 px-2 py-1 text-xs font-semibold hover:bg-red-50"
                     >
                       Remove
                     </Button>
                   </div>
-                ) : newEnquiryData.enquiryItemList ? (
+                ) : newEnquiryData.ticketAttachment ? (
                   <div className="flex items-center justify-between border border-emerald-200 rounded-md p-2 bg-emerald-50 text-emerald-800 text-sm">
-                    <a href={newEnquiryData.enquiryItemList} target="_blank" rel="noopener noreferrer" className="font-semibold underline truncate max-w-[200px]">
+                    <a href={newEnquiryData.ticketAttachment} target="_blank" rel="noopener noreferrer" className="font-semibold underline truncate max-w-[200px]">
                       View Attachment
                     </a>
                     <Button
                       type="button"
                       variant="ghost"
-                      onClick={removeEnquiryItemListFile}
+                      onClick={removeTicketAttachmentFile}
                       className="text-red-500 hover:text-red-700 h-8 px-2 py-1 text-xs font-semibold hover:bg-red-50"
                     >
                       Remove
                     </Button>
                   </div>
                 ) : (
-                  <Input id="tk-itemList"
+                  <Input id="tk-ticketAttachment"
                     type="file"
                     onChange={(e) => {
                       if (e.target.files?.[0]) {
-                        handleEnquiryItemListFileSelect(e.target.files[0]);
+                        handleTicketAttachmentFileSelect(e.target.files[0]);
                       }
                     }}
                   />

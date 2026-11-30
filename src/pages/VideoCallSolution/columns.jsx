@@ -1,6 +1,15 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
-import { formatDate, formatDateTime } from "../../lib/format";
+import { formatDate, formatDateTime, formatTime12hr } from "../../lib/format";
+
+// sss_tickets.video_call_time: "YYYY-MM-DDTHH:MM" (new) or "HH:MM" only (legacy tickets).
+export const formatCallingTime = (v) => {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (!s.includes("T")) return formatTime12hr(s);
+  const [d, t] = s.split("T");
+  return `${formatDate(d)} ${formatTime12hr(t)}`;
+};
 
 export const isOtpVerified = (r) => r.otpVarificationStatus === "Yes" || r.otpVarificationStatus === "Verified";
 export const otpLabel = (r) => (isOtpVerified(r) ? "Verified" : r.otpVarificationStatus === "Skipped" ? "Skipped" : "Not Verified");
@@ -16,6 +25,9 @@ export const COLUMNS = [
   { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
   { key: "plannedDate", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.plannedDate) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual2) },
+  { key: "sitePersonName", label: "Site-Person Name", defaultVisible: true, text: (r) => r.sitePersonName },
+  { key: "sitePersonNumber", label: "Site-Person Number", defaultVisible: true, text: (r) => r.sitePersonNumber },
+  { key: "callingTime", label: "Calling Time", defaultVisible: true, text: (r) => formatCallingTime(r.videoCallTime) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },
@@ -31,9 +43,9 @@ export const COLUMNS = [
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: true, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "ticketRemarks", label: "Ticket Remarks", defaultVisible: false, wrap: true, width: 200, text: (r) => r.ticketRemarks },
   { key: "engineerAssign", label: "Engineer Assign", defaultVisible: false, adminOnly: true, text: (r) => r.engineerAssign },
-  { key: "enquiryItemList", label: "Enquiry Item List", defaultVisible: false, cell: (r) =>
-    r.enquiryItemList ? (
-      <a href={r.enquiryItemList} target="_blank" rel="noreferrer" className="text-primary underline hover:no-underline">View</a>
+  { key: "ticketAttachment", label: "Ticket Attachment", defaultVisible: false, cell: (r) =>
+    r.ticketAttachment ? (
+      <a href={r.ticketAttachment} target="_blank" rel="noreferrer" className="text-primary underline hover:no-underline">View</a>
     ) : null },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
   { key: "videoCallServicesSolve", label: "Video Call Services Solve", defaultVisible: true, tabs: ["history"], cell: (r) => (

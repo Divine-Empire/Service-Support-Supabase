@@ -144,7 +144,7 @@ export default function Quotation() {
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
-          enquiryItemList: t.enquiry_item_list || "",
+          ticketAttachment: t.ticket_attachment || "",
           otpVarificationStatus: latestVideoCall?.regeneration_status || "",
           itemQty: latestVideoCall?.item_qty ? JSON.stringify(latestVideoCall.item_qty) : "",
           videoCallRemarks: latestVideoCall?.remarks || "",

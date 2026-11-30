@@ -98,9 +98,11 @@ export default function VideoCallSolution() {
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
-          enquiryItemList: t.enquiry_item_list || "",
+          ticketAttachment: t.ticket_attachment || "",
           otp: t.otp || "",
           videoCallTime: t.video_call_time || "",
+          sitePersonName: t.site_person_name || "",
+          sitePersonNumber: t.site_person_number || "",
           plannedDate: plannedDateMap.get(t.ticket_id) || "",
         };
 

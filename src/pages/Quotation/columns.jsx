@@ -62,7 +62,7 @@ export const COLUMNS = [
   { key: "category", label: "Category", defaultVisible: false, text: (r) => r.category },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: false, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: false, text: (r) => r.serviceLocation },
-  { key: "enquiryItemList", label: "Enquiry-Item-List", defaultVisible: false, tabs: ["pending"], cell: (r) => linkCell(r.enquiryItemList, "View") },
+  { key: "ticketAttachment", label: "Ticket-Attachment", defaultVisible: false, tabs: ["pending"], cell: (r) => linkCell(r.ticketAttachment, "View") },
   { key: "otpStatus", label: "OTP Status", defaultVisible: false, tabs: ["pending"], cell: (r) => (
     r.otpVarificationStatus ? <StatusBadge>{r.otpVarificationStatus}</StatusBadge> : ""
   ) },

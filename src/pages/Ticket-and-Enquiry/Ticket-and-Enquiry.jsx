@@ -86,12 +86,14 @@ export default function TicketAndEnquiry() {
         videoCall: row.video_call || "",
         subCategory: row.sub_category || "",
         videoCallTime: row.video_call_time || "",
+        sitePersonName: row.site_person_name || "",
+        sitePersonNumber: row.site_person_number || "",
         engineerAssign: row.engineer_assign || "",
         otp: row.otp || "",
         CREName: row.cre_name || "",
         updatedBy: row.updated_by || "",
         currentStage: row.current_stage || "",
-        enquiryItemList: row.enquiry_item_list || "",
+        ticketAttachment: row.ticket_attachment || "",
         remarks: row.remarks || "",
       }));
 
