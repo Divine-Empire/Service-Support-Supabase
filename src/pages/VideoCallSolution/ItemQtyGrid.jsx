@@ -19,11 +19,11 @@ export default function ItemQtyGrid({ handleAddItemRow, itemRows, handleItemRowC
         </Button>
       </div>
 
-      <div className="border rounded-lg overflow-hidden border-border">
+      <div className="border rounded-lg overflow-x-auto border-border">
         <table className="min-w-full divide-y divide-border">
           <thead className="bg-muted">
             <tr>
-              <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground">Item Name *</th>
+              <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground min-w-[160px]">Item Name *</th>
               <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground w-24">Qty *</th>
               <th className="px-4 py-2 text-center text-xs font-semibold text-muted-foreground w-16">Action</th>
             </tr>

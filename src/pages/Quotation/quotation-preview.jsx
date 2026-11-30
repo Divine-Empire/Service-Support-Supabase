@@ -16,7 +16,9 @@ const QuotationPreview = ({
 }) => {
   return (
     <div className="space-y-6">
-      <div id="quotation-preview" className="bg-white border p-6 rounded-lg">
+      {/* The preview is a fixed-layout document (also captured for the PDF): on a narrow screen it scrolls sideways instead of squeezing. */}
+      <div className="overflow-x-auto">
+      <div id="quotation-preview" className="bg-white border p-6 rounded-lg min-w-[720px]">
         <div className="flex justify-between items-start border-b pb-4">
           <div className="w-1/3">
             <p className="font-bold">{selectedReferences[0] || "Consignor Name"}</p>
@@ -327,6 +329,7 @@ const QuotationPreview = ({
             </p>
           </div>
         </div>
+      </div>
       </div>
 
       {quotationLink && (

@@ -15,10 +15,11 @@ export function Modal({ isOpen, onClose, title, children, size = "2xl" }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50">
-      <div className="flex items-center justify-center min-h-screen p-4">
-        <div className={`bg-white rounded-lg shadow-xl ${sizeClasses[size]} w-full max-h-screen overflow-y-auto`}>
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 overflow-y-auto">
+      <div className="flex min-h-full items-center justify-center p-2 sm:p-4">
+        {/* dvh = the visible viewport on mobile (100vh ignores the browser address bar). */}
+        <div className={`bg-white rounded-lg shadow-xl ${sizeClasses[size]} w-full max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto`}>
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-slate-800" data-testid="modal-title">
               {title}
             </h3>
@@ -32,7 +33,7 @@ export function Modal({ isOpen, onClose, title, children, size = "2xl" }) {
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {children}
           </div>
         </div>
