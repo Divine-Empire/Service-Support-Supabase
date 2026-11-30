@@ -190,12 +190,12 @@ export default function FollowUp() {
           quotationShareByPersonName: q?.quotation_share_by || "",
           ShareThrough: q?.share_through || "",
           quotationremarks: q?.remarks || "",
-          // If the ticket never went through Video-Call at all (no row
-          // exists — it skipped that stage entirely), service_type is never
-          // set there, so fall back to tickets.service_location instead.
-          videoCallServiceType: latestVideoCallByTicket.has(t.ticket_id)
-            ? latestVideoCallByTicket.get(t.ticket_id)?.service_type || ""
-            : t.service_location || "",
+          // Latest Video-Call service_type when it is set; otherwise (no
+          // Video-Call row, or one with a blank service_type) fall back to
+          // tickets.service_location. Same precedence as the DB trigger
+          // sss_ticket_replan_on_location_change (migration 0079).
+          videoCallServiceType:
+            String(latestVideoCallByTicket.get(t.ticket_id)?.service_type || "").trim() || t.service_location || "",
           // Pending tab's "Last Call Date / Last Remarks / Next Call Date /
           // Next Action" — sourced from this ticket's own latest follow_up
           // log row (if any), not from the quotation.
