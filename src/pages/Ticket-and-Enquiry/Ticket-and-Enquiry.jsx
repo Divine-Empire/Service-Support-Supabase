@@ -3,7 +3,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { useToast } from "../../hooks/use-toast";
-import { Plus, Calendar, RotateCcw } from "lucide-react";
+import { Plus, Calendar, RotateCcw, ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,17 @@ import EnquiryFormModal from "./EnquiryFormModal";
 // "Cancelled" is set by the sss_cancelled_tickets trigger (migration 0054).
 const EDIT_EXCLUDED_STAGES = ["Invoice", "Calibration", "Calibration Certificate", "Spare Dispatch Details", "Cancelled"];
 
+// Calendar days between a ticket's creation date and today, both taken as IST dates
+// (so the count rolls over at IST midnight). Computed in the browser — no DB column or cron.
+const istDay = (d) => {
+  const [y, m, day] = new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).split("-").map(Number);
+  return Date.UTC(y, m - 1, day);
+};
+const daysSince = (createdAt) => {
+  if (!createdAt || isNaN(new Date(createdAt).getTime())) return null;
+  return Math.max(Math.round((istDay(new Date()) - istDay(createdAt)) / 86400000), 0);
+};
+
 export default function TicketAndEnquiry() {
   const [pendingData, setPendingData] = useState([]);
   const [fetchLoading, setFetchLoading] = useState(false);
@@ -33,6 +44,8 @@ export default function TicketAndEnquiry() {
   // Filter States
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
   const [isDateModalOpen, setIsDateModalOpen] = useState(false);
+  // Delay sort: "" = default (newest first), "desc" = most delayed first, "asc" = least delayed first.
+  const [delaySort, setDelaySort] = useState("");
 
   // The enquiry form: null = closed, { ticket: null } = new enquiry, { ticket } = edit.
   const [enquiryForm, setEnquiryForm] = useState(null);
@@ -112,7 +125,10 @@ export default function TicketAndEnquiry() {
   };
 
   const editableData = useMemo(
-    () => pendingData.filter((item) => !EDIT_EXCLUDED_STAGES.includes(item.currentStage)),
+    () =>
+      pendingData
+        .filter((item) => !EDIT_EXCLUDED_STAGES.includes(item.currentStage))
+        .map((item) => ({ ...item, delayDays: daysSince(item.timeStemp) })),
     [pendingData]
   );
 
@@ -156,6 +172,12 @@ export default function TicketAndEnquiry() {
     [editableData, dateRange]
   );
 
+  const delaySortFn = useMemo(() => {
+    if (!delaySort) return "reverse";
+    const dir = delaySort === "desc" ? -1 : 1;
+    return (a, b) => dir * ((a.delayDays ?? 0) - (b.delayDays ?? 0));
+  }, [delaySort]);
+
   const list = useClientList({
     key: "tickets",
     data: { all: dateFilteredData },
@@ -166,6 +188,7 @@ export default function TicketAndEnquiry() {
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [{ key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category }],
     columns: COLUMNS,
+    sort: delaySortFn,
   });
   const hasDateRange = !!(dateRange.start || dateRange.end);
 
@@ -203,6 +226,16 @@ export default function TicketAndEnquiry() {
                 Clear dates
               </Button>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDelaySort((p) => (p === "" ? "desc" : p === "desc" ? "asc" : ""))}
+              className={`whitespace-nowrap ${delaySort ? "border-primary bg-brand-50" : ""}`}
+              title="Sort by Delay Till Today"
+            >
+              {delaySort === "asc" ? <ArrowUpNarrowWide className="h-4 w-4" aria-hidden="true" /> : <ArrowDownWideNarrow className="h-4 w-4" aria-hidden="true" />}
+              {delaySort === "desc" ? "Most delayed" : delaySort === "asc" ? "Least delayed" : "Sort by delay"}
+            </Button>
           </div>
         }
         actions={

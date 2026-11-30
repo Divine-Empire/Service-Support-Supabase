@@ -10,6 +10,7 @@ export const COLUMNS = [
     r.currentStage ? <StatusBadge tone="info">{r.currentStage}</StatusBadge> : ""
   ) },
   { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "delayDays", label: "Delay Till Today", defaultVisible: true, text: (r) => (r.delayDays == null ? "" : `${r.delayDays} ${r.delayDays === 1 ? "day" : "days"}`) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },
