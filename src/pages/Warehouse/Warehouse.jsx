@@ -23,6 +23,15 @@ const PRIORITY_TONE = { high: "danger", medium: "warning" };
 
 // Pending: Action + ticket/enquiry columns. History: what was booked + delay.
 const COLUMNS = [
+  { key: "reassign", label: "Actions", fixed: true, sticky: true, stickyWidth: 120, tabs: ["history"], cell: (r, { onReassign }) => (
+    r.locked ? (
+      <Button size="sm" variant="outline" disabled title="Repair Status is already submitted in the Engineer Dashboard, so this ticket is locked">
+        Locked
+      </Button>
+    ) : (
+      <Button size="sm" variant="outline" onClick={() => onReassign(r)} className="font-semibold">Re-Assign</Button>
+    )
+  ) },
   { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onProcess }) => (
     <Button onClick={() => onProcess(r)} size="sm" className="font-semibold">PROCESS</Button>
   ) },
@@ -60,6 +69,7 @@ export default function Warehouse() {
   const [loadError, setLoadError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [engineers, setEngineers] = useState([]);
+  const [isReassign, setIsReassign] = useState(false);
   const { toast } = useToast();
 
   // Engineer names now come from Master > Engineer Contacts, not the old
@@ -109,6 +119,19 @@ export default function Warehouse() {
 
       if (warehouseError) throw warehouseError;
 
+      // Re-Assign is allowed only while the ticket is still pending in the Engineer Dashboard's Repair
+      // Status stage, i.e. that warehouse booking has no engg_dsb_repair_status row yet.
+      const warehouseIds = (warehouseRows || []).map((w) => w.id);
+      let repairDoneIds = new Set();
+      if (warehouseIds.length > 0) {
+        const { data: repairRows, error: repairError } = await supabase
+          .from("engg_dsb_repair_status")
+          .select("warehouse_id")
+          .in("warehouse_id", warehouseIds);
+        if (repairError) throw repairError;
+        repairDoneIds = new Set((repairRows || []).map((r) => r.warehouse_id));
+      }
+
       const plannedByTicket = new Map((warrantyRows || []).map((w) => [w.ticket_id, w.warehouse_planned]));
       const warehouseByTicket = new Map((warehouseRows || []).map((w) => [w.ticket_id, w]));
 
@@ -141,6 +164,8 @@ export default function Warehouse() {
             dateOfRepair: w.date_of_repair || "",
             remarks: w.remarks || "",
             actual7: w.created_at || "",
+            warehouseId: w.id,
+            locked: repairDoneIds.has(w.id),
             delayMinutes: w.delay_minutes,
           });
         } else {
@@ -184,8 +209,22 @@ export default function Warehouse() {
   });
 
   const handleProcessClick = (ticket) => {
+    setIsReassign(false);
     setSelectedTicket(ticket);
     setFormData(EMPTY_FORM);
+    setShowModal(true);
+  };
+
+  // History tab: same Process form, pre-filled with the current assignment.
+  const handleReassignClick = (ticket) => {
+    setIsReassign(true);
+    setSelectedTicket(ticket);
+    setFormData({
+      assignedEngineer: ticket.assignedEngineer || "",
+      priority: ticket.priority || "",
+      dateOfRepair: String(ticket.dateOfRepair || "").slice(0, 10),
+      remarks: ticket.remarks || "",
+    });
     setShowModal(true);
   };
 
@@ -216,21 +255,52 @@ export default function Warehouse() {
         warehouseSubmittedAt: submittedAt,
       });
 
-      const { error } = await supabase.from("sss_warehouse").insert({
-        ticket_id: selectedTicket.ticketId,
-        ticket_uuid: selectedTicket.ticketUuid,
-        assigned_engineer: formData.assignedEngineer,
-        priority: formData.priority || null,
-        date_of_repair: formData.dateOfRepair || null,
-        remarks: formData.remarks || null,
-        engg_dsb_repair_status_planned: enggDsbRepairStatusPlanned,
-      });
+      let error;
+      if (isReassign) {
+        // Re-check the lock right before saving: the engineer may have submitted Repair Status meanwhile.
+        const { data: repairRows, error: repairError } = await supabase
+          .from("engg_dsb_repair_status")
+          .select("warehouse_id")
+          .eq("warehouse_id", selectedTicket.warehouseId)
+          .limit(1);
+        if (repairError) throw repairError;
+        if ((repairRows || []).length > 0) {
+          toast({
+            title: "Locked",
+            description: "Repair Status is already submitted for this ticket, so it can no longer be re-assigned.",
+            variant: "destructive",
+          });
+          setShowModal(false);
+          fetchData();
+          return;
+        }
+        ({ error } = await supabase
+          .from("sss_warehouse")
+          .update({
+            assigned_engineer: formData.assignedEngineer,
+            priority: formData.priority || null,
+            date_of_repair: formData.dateOfRepair || null,
+            remarks: formData.remarks || null,
+            engg_dsb_repair_status_planned: enggDsbRepairStatusPlanned,
+          })
+          .eq("id", selectedTicket.warehouseId));
+      } else {
+        ({ error } = await supabase.from("sss_warehouse").insert({
+          ticket_id: selectedTicket.ticketId,
+          ticket_uuid: selectedTicket.ticketUuid,
+          assigned_engineer: formData.assignedEngineer,
+          priority: formData.priority || null,
+          date_of_repair: formData.dateOfRepair || null,
+          remarks: formData.remarks || null,
+          engg_dsb_repair_status_planned: enggDsbRepairStatusPlanned,
+        }));
+      }
 
       if (error) throw error;
 
       toast({
         title: "Success",
-        description: "Warehouse process details saved successfully",
+        description: isReassign ? "Ticket re-assigned successfully" : "Warehouse process details saved successfully",
       });
       setShowModal(false);
       fetchData();
@@ -251,7 +321,7 @@ export default function Warehouse() {
       <ListToolbar list={list} searchPlaceholder="Search by ticket, client, company or phone..." />
       <ListTable
         list={list}
-        ctx={{ onProcess: handleProcessClick }}
+        ctx={{ onProcess: handleProcessClick, onReassign: handleReassignClick }}
         rowKey={(r) => r.ticketId}
         emptyTitle={{ pending: "No pending warehouse repair bookings.", history: "No warehouse history entries." }}
         ariaLabel="Warehouse tickets"
@@ -261,7 +331,7 @@ export default function Warehouse() {
       <Modal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        title={`Process Warehouse Booking (${selectedTicket?.ticketId})`}
+        title={`${isReassign ? "Re-Assign" : "Process"} Warehouse Booking (${selectedTicket?.ticketId})`}
         size="md"
       >
         <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-white rounded-lg">

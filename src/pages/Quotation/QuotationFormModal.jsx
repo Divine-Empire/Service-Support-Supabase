@@ -10,7 +10,7 @@ import { supabase } from "../../lib/supabase/client";
 import { sendQuotationSharedNotification } from "../../lib/notifications/whatsapp";
 
 // Create / Revise Quotation (and Cancel Ticket) form for one ticket. Render it only while a ticket
-// is selected. historyEdit = opened from History's admin-only Edit (hides "Cancel Ticket").
+// is selected. historyEdit = opened from History's Edit (all roles) (hides "Cancel Ticket").
 // onClose closes it; onSaved reloads the page's lists; onCancelled(ticketId) drops the ticket from Pending.
 export default function QuotationFormModal({ ticket, historyEdit, masterData, onClose, onSaved, onCancelled }) {
   const selectedTicket = ticket;

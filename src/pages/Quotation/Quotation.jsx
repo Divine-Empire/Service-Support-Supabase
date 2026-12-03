@@ -8,8 +8,7 @@ import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { ListToolbar, ListTable } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
-import useAuth from "../../hooks/useAuth";
-import { COLUMNS, COLUMNS_NON_ADMIN } from "./columns";
+import { COLUMNS } from "./columns";
 import QuotationFormModal from "./QuotationFormModal";
 import ItemListModal from "./ItemListModal";
 
@@ -26,7 +25,6 @@ export default function Quotation() {
   const [showItemListModal, setShowItemListModal] = useState(false);
   const [selectedItemList, setSelectedItemList] = useState([]);
   const { toast } = useToast();
-  const { isAdmin } = useAuth();
 
   const fetchData = async () => {
     setFetchLoading(true);
@@ -88,40 +86,15 @@ export default function Quotation() {
         }
       });
 
-      // Latest Follow-Up entry per ticket — the one and only closing signal
-      // for this stage's "pending" list: once a ticket's latest follow_up
-      // row is stage = 'Order Received', it's considered fully handed off
-      // and drops out of Quotation's pending (still stays in history if it
-      // was ever quoted).
-      const { data: followUpRows, error: followUpError } = await supabase
-        .from("sss_follow_up")
-        .select("ticket_id, stage, created_at")
-        .in("ticket_id", ticketIds)
-        .order("created_at", { ascending: false });
-
-      if (followUpError) throw followUpError;
-
-      const latestFollowUpByTicket = new Map();
-      (followUpRows || []).forEach((f) => {
-        if (!latestFollowUpByTicket.has(f.ticket_id)) {
-          latestFollowUpByTicket.set(f.ticket_id, f);
-        }
-      });
-
-      // Aside from the Order-Received closing signal above, there's no
-      // other closing signal for this stage (revising a quotation never
-      // removes a ticket from pending) — pending and history are two
-      // independent views over the same gated set, not a partition: pending
-      // = every gated ticket whose latest follow_up isn't 'Order Received';
-      // history = the subset that's been quoted at least once, for browsing
-      // past quotations (unaffected by Order Received).
+      // Pending = the quotation PDF has not been uploaded yet (no sss_quotation row, or a row with
+      // no quotation_pdf_link). Uploading it moves the ticket from Pending to History, where it can
+      // still be revised via "Edit".
       const pending = [];
       const history = [];
 
       (ticketsData || []).forEach((t) => {
         const latestVideoCall = latestVideoCallByTicket.get(t.ticket_id);
         const q = quotationByTicket.get(t.ticket_id);
-        const latestFollowUp = latestFollowUpByTicket.get(t.ticket_id);
 
         const base = {
           ticketId: t.ticket_id,
@@ -160,7 +133,7 @@ export default function Quotation() {
           delayMinutes: q?.delay_minutes,
         };
 
-        if (latestFollowUp?.stage !== "Order Received") {
+        if (!String(q?.quotation_pdf_link || "").trim()) {
           pending.push(base);
         }
         if (q) history.push(base);
@@ -224,7 +197,7 @@ export default function Quotation() {
     setShowItemListModal(true);
   };
 
-  // isHistoryEdit: opened from the History tab's admin-only "Edit" action, which lets a later
+  // isHistoryEdit: opened from the History tab's "Edit" action (all roles), which lets a later
   // sss_make_quotation revision be pulled in for a ticket already past this stage. "Cancel Ticket" is
   // hidden in that mode (see migration 0063 for the current_stage-regression fix this relies on).
   const handleQuotationClick = (ticket, { isHistoryEdit = false } = {}) =>
@@ -238,12 +211,10 @@ export default function Quotation() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo"],
     filters: [
-      // Quotation Copy = the "Quotation PDF" column; "Not Uploaded" = that cell is blank.
-      { key: "quotationCopy", label: "Quotation Copy", allLabel: "All Quotation Copy", get: (r) => (String(r.quotationPdfLink || "").trim() ? "Uploaded" : "Not Uploaded") },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", multi: true, get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "shareBy", label: "Share By", allLabel: "All Share By", get: (r) => r.quotationShareBy, tabs: ["history"] },
     ],
-    columns: isAdmin ? COLUMNS : COLUMNS_NON_ADMIN,
+    columns: COLUMNS,
   });
 
   return (

@@ -28,8 +28,8 @@ const itemListCell = (r, { onItems }) => (
   </Button>
 );
 
-// Pending: Quotation action + enquiry/video-call columns. History: what was quoted/shared
-// (admin-only Edit). Pending and History intentionally overlap (see fetchData).
+// Pending: tickets whose quotation PDF is not uploaded yet (Quotation action + enquiry/video-call
+// columns). History: what was quoted/shared (Edit, all roles).
 export const COLUMNS = [
   { key: "quote", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onQuote }) => (
     <Button size="sm" variant="outline" onClick={() => onQuote(r)} data-testid={`button-quotation-${r.ticketId}`}>
@@ -67,18 +67,13 @@ export const COLUMNS = [
   ) },
   { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
-  { key: "quotationNo", label: "Quotation No.", defaultVisible: true, text: (r) => r.quotationNo },
-  { key: "basicValue", label: "Quotation Basic Value", defaultVisible: true, tabs: ["pending"], text: (r) => (
-    r.basicAmount !== null && r.basicAmount !== undefined ? String(r.basicAmount).trim() || "0" : "N/A"
-  ) },
+  { key: "quotationNo", label: "Quotation No.", defaultVisible: true, tabs: ["history"], text: (r) => r.quotationNo },
   { key: "basicAmount", label: "Basic Amount", defaultVisible: true, tabs: ["history"], text: (r) => `₹${r.basicAmount || "0"}` },
   { key: "totalAmount", label: "Total Amount", defaultVisible: true, tabs: ["history"], text: (r) => `₹${r.totalQutation || "0"}` },
   { key: "shareBy", label: "Share By", defaultVisible: false, tabs: ["history"], text: (r) => r.quotationShareBy },
   { key: "shareThrough", label: "Share Through", defaultVisible: false, tabs: ["history"], text: (r) => r.shareThrough },
-  { key: "quotationPdf", label: "Quotation PDF", defaultVisible: true, cell: (r) => linkCell(r.quotationPdfLink, "View PDF") },
+  { key: "quotationPdf", label: "Quotation PDF", defaultVisible: true, tabs: ["history"], cell: (r) => linkCell(r.quotationPdfLink, "View PDF") },
   { key: "videoCallRemarks", label: "Video Call Remarks", defaultVisible: false, tabs: ["pending"], wrap: true, width: 200, text: (r) => r.videoCallRemarks },
   { key: "remarks", label: "Remarks", defaultVisible: false, tabs: ["history"], wrap: true, width: 200, text: (r) => r.remarks },
   { key: "itemList", label: "Item List", defaultVisible: true, cell: itemListCell },
 ];
-// The History "Edit" action is admin-only.
-export const COLUMNS_NON_ADMIN = COLUMNS.filter((c) => c.key !== "edit");

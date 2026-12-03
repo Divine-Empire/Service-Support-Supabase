@@ -138,7 +138,7 @@ export default function Dashboard() {
       ] = await Promise.all([
         supabase.from("sss_warranty_check").select("ticket_id, video_call_planned, quotation_planned"),
         supabase.from("sss_video_call").select("ticket_id, enquiry_solved, created_at").order("created_at", { ascending: true }),
-        supabase.from("sss_quotation").select("ticket_id, follow_up_planned, basic_amount"),
+        supabase.from("sss_quotation").select("ticket_id, follow_up_planned, basic_amount, quotation_pdf_link"),
         supabase.from("sss_follow_up").select("ticket_id, stage, site_visit_planned, what_did_customer_say, next_date_of_call, created_at").order("created_at", { ascending: true }),
         supabase.from("sss_site_visit").select("ticket_id"),
         supabase.from("sss_crm_verification").select("ticket_id, invoice_planned"),
@@ -220,7 +220,9 @@ export default function Dashboard() {
         // follow-up log shows 'Order Received' — matches Quotation.jsx's
         // own pending-exclusion rule exactly.
         const stillOpen = !hasOrderReceivedByTicket.has(t.ticket_id);
-        if (wc?.quotation_planned && stillOpen) {
+        // Quotation pending = quotation PDF not uploaded yet (same rule as the Quotation stage's Pending tab).
+        const quotationUploaded = !!String(quotationByTicket.get(t.ticket_id)?.quotation_pdf_link || "").trim();
+        if (wc?.quotation_planned && !quotationUploaded) {
           counts["Quotation"]++;
           if (new Date(wc.quotation_planned) < now) overdueCounts["Quotation"]++;
           // Dashboard card: pending quotations whose basic_amount is 0 or
