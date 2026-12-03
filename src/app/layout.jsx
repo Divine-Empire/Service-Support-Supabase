@@ -4,10 +4,12 @@ import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import ErrorBoundary from "../components/ErrorBoundary";
+import useSessionRecheck from "../hooks/useSessionRecheck";
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
+  useSessionRecheck();
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">

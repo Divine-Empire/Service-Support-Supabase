@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { formatDate, formatDateTime } from "../../lib/format";
 
@@ -62,6 +63,7 @@ export const PENDING_COLUMNS = [
   col("lastRemarks", "Last Remarks", (r) => r.lastRemarks, { defaultVisible: true, wrap: true, width: 220 }),
   col("nextCallDate", "Next Call Date", (r) => formatDate(r.nextCallDate), { defaultVisible: true }),
   col("nextAction", "Next Action", (r) => r.nextAction, { defaultVisible: true, wrap: true, width: 200 }),
+  col("details", "Details", () => "", { defaultVisible: true, width: 90, noExport: true }),
   col("lastUpdatedBy", "Last Updated By", (r) => r.lastUpdatedBy ?? r.last_updated_by ?? "", { defaultVisible: true, width: 160 }),
 ];
 
@@ -108,24 +110,12 @@ export const HISTORY_COLUMNS = [
     cell: (r) => (r.senior_approval ? linkCell(r.senior_approval) : ""),
   }),
   col("seniorApprovedBy", "Senior Approved By", (r) => r.senior_approved_by),
-  col("holdReleasedOn", "Hold Released On", (r) => formatDate(r.hold_released_at)),
   col("lastUpdatedBy", "Last Updated By", (r) => r.lastUpdatedBy ?? r.last_updated_by ?? "", { defaultVisible: true, width: 160 }),
-];
-
-// Hold Orders tab (rows from holdData). The checkbox column is fixed.
-export const HOLD_COLUMNS = [
-  { key: "select", label: "Select", fixed: true, width: 60 },
-  col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, strong: true }),
-  col("companyName", "Company Name", (r) => r.companyName, { defaultVisible: true, width: 200 }),
-  col("clientName", "Client Name", (r) => r.clientName, { defaultVisible: true }),
-  col("quotationNo", "Quotation No.", (r) => r.quotationNo, { defaultVisible: true, strong: true }),
-  col("paymentMode", "Payment Mode", (r) => r.paymentMode, { defaultVisible: true }),
-  col("holdDate", "Hold Date", (r) => formatDate(r.holdDate), { defaultVisible: true }),
 ];
 
 // Headers + rows for CSV: visible, non-fixed columns of the given rows.
 export const toCsvTable = (visibleColumns, rows) => {
-  const cols = visibleColumns.filter((c) => !c.fixed);
+  const cols = visibleColumns.filter((c) => !c.fixed && !c.noExport);
   return {
     headers: cols.map((c) => c.label),
     rows: rows.map((r) => cols.map((c) => c.text(r) ?? "")),
@@ -163,20 +153,21 @@ const CELLS = {
       Edit
     </Button>
   ),
-  "hold:select": (r, { selectedHoldIds, onToggleHold }) => (
-    <input
-      type="checkbox"
-      aria-label={"Select " + r.ticketId}
-      checked={selectedHoldIds.includes(r.orderRow.id)}
-      onChange={() => onToggleHold(r.orderRow.id)}
-      className="h-4 w-4"
-      data-testid={"checkbox-hold-" + r.ticketId}
-    />
+  "pending:details": (r, { onViewDetails }) => (
+    <Button
+      size="icon"
+      variant="ghost"
+      onClick={() => onViewDetails(r)}
+      title="View follow-up details"
+      aria-label="View follow-up details"
+      data-testid={"button-details-" + r.ticketId}
+    >
+      <Eye className="h-4 w-4" />
+    </Button>
   ),
 };
 
 export const FOLLOW_UP_COLUMNS = [
   ...scoped(PENDING_COLUMNS, "pending"),
-  ...scoped(HOLD_COLUMNS, "hold"),
   ...scoped(HISTORY_COLUMNS, "history"),
 ].map((c) => (CELLS[c.key] ? { ...c, cell: CELLS[c.key] } : c));

@@ -368,7 +368,7 @@ export function summarizeByEngineer(rows) {
 
 // ───────────────────────── Follow-Up ─────────────────────────
 // Section 1 "planned": tickets whose sss_quotation.follow_up_planned falls in
-//   the range, with their order status (Resolved ever / On Hold / Pending).
+//   the range, with their order status (Resolved ever / Pending).
 // Section 2 "resolvedOutside": Order Received resolved inside the range
 //   (sss_follow_up.order_resolved_at) but planned outside it.
 // Cancelled tickets are excluded from both (cancelling also nulls
@@ -392,7 +392,7 @@ export async function fetchFollowUpReport(supabase, { from, to }) {
     fetchAll(() =>
       supabase
         .from("sss_follow_up")
-        .select("ticket_id, order_resolved_at, payment_mode, payment_term, hold_order, hold_released_at")
+        .select("ticket_id, order_resolved_at, payment_mode, payment_term")
         .eq("stage", "Order Received")
         .gte("order_resolved_at", startIso)
         .lte("order_resolved_at", endIso)
@@ -411,7 +411,7 @@ export async function fetchFollowUpReport(supabase, { from, to }) {
     fetchByIds(
       supabase,
       "sss_follow_up",
-      "ticket_id, order_resolved_at, payment_mode, hold_order, hold_released_at, created_at, stage",
+      "ticket_id, order_resolved_at, payment_mode, created_at, stage",
       "ticket_id",
       plannedIds
     ),
@@ -463,11 +463,7 @@ export async function fetchFollowUpReport(supabase, { from, to }) {
     .filter((q) => !cancelledIds.has(q.ticket_id))
     .map((q) => {
       const o = orderByTicket.get(q.ticket_id);
-      const status = o?.order_resolved_at
-        ? "Resolved"
-        : o?.hold_order === "Yes"
-          ? "On Hold"
-          : "Pending";
+      const status = o?.order_resolved_at ? "Resolved" : "Pending";
       return {
         ...base(q.ticket_id),
         quotationNo: q.quotation_no || "",
@@ -491,7 +487,6 @@ export async function fetchFollowUpReport(supabase, { from, to }) {
         followUpPlanned: q.follow_up_planned || "",
         resolvedOn: r.order_resolved_at,
         paymentMode: r.payment_mode || "",
-        released: r.hold_released_at ? "Yes" : "No",
       };
     });
 

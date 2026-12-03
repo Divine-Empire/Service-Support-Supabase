@@ -38,7 +38,7 @@ function RowActions({ name, onEdit, onDelete }) {
   );
 }
 
-// The Master sub-pages that share this file: Item Master, Engineer List, Recipients for Mail.
+// The Master sub-pages that share this file: Item Master, Recipients for Mail.
 // (Dropdown, Company Details and TAT Master have their own pages.) Only the section being
 // shown loads its data.
 export default function MasterSections({ section }) {
@@ -229,27 +229,6 @@ export default function MasterSections({ section }) {
     }
   };
 
-  // ── Engineer Contacts tab state ─────────────────────────────────────
-  // WhatsApp numbers for the video-call-scheduled notifications
-  // (send-video-call-notifications Edge Function looks this table up by
-  // engineer name — see [[whatsapp_meta_integration]]).
-  const [engineerContacts, setEngineerContacts] = useState([]);
-  const [engineerContactsLoading, setEngineerContactsLoading] = useState(false);
-  const [newEngineerName, setNewEngineerName] = useState("");
-  const [newEngineerPhone, setNewEngineerPhone] = useState("");
-  const [isAddingEngineerContact, setIsAddingEngineerContact] = useState(false);
-  const [addEngineerOpen, setAddEngineerOpen] = useState(false);
-  const [deleteEngineerTarget, setDeleteEngineerTarget] = useState(null);
-  const [isDeletingEngineerContact, setIsDeletingEngineerContact] = useState(false);
-
-  // Single "Edit" modal per engineer — everything except the name (phone,
-  // email, bank details) is editable here. Also feeds the TADA Senior
-  // Approval email (sss-send-tada-approval-email Edge Function): email
-  // joins the CC list, bank fields fill "Bank Details for Transfer".
-  const [detailsTarget, setDetailsTarget] = useState(null);
-  const [detailsForm, setDetailsForm] = useState({});
-  const [isSavingDetails, setIsSavingDetails] = useState(false);
-
   // ── TADA Approval Recipients tab state ──────────────────────────────
   // The Senior Approval email's To/CC list — read live by
   // sss-send-tada-approval-email at send time (see migration 0062).
@@ -283,25 +262,7 @@ export default function MasterSections({ section }) {
     }
   };
 
-  const fetchEngineerContacts = async () => {
-    setEngineerContactsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("sss_engineer_contacts")
-        .select("*")
-        .order("engineer_name", { ascending: true });
-      if (error) throw error;
-      setEngineerContacts(data || []);
-    } catch (error) {
-      console.error("Error fetching engineer contacts:", error);
-      toast({ title: "Error", description: "Failed to load engineer contacts", variant: "destructive" });
-    } finally {
-      setEngineerContactsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    if (section === "engineers") fetchEngineerContacts();
     if (section === "recipients") fetchApprovalRecipients();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section]);
@@ -323,117 +284,6 @@ export default function MasterSections({ section }) {
     if (section === "items") fetchItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, itemPage, debouncedItemSearch]);
-
-  // ── Engineer Contacts tab handlers ──────────────────────────────────
-  // This tab IS the engineer source of truth now — engineers are added and
-  // removed only here (no more separate 'engineer_assign_name' dropdown
-  // category). Every page that assigns an engineer reads from
-  // sss_engineer_contacts via fetchEngineerNames() (see engineers.js).
-  const handleAddEngineerContact = async (e) => {
-    e.preventDefault();
-    const name = newEngineerName.trim();
-    const phone = newEngineerPhone.trim();
-    if (!name) {
-      toast({ title: "Missing engineer name", description: "Please enter the engineer's name", variant: "destructive" });
-      return;
-    }
-    if (!phone) {
-      toast({ title: "Missing WhatsApp number", description: "Please enter a WhatsApp number", variant: "destructive" });
-      return;
-    }
-    if (engineerContacts.some((c) => c.engineer_name.toLowerCase() === name.toLowerCase())) {
-      toast({ title: "Duplicate engineer", description: "An engineer with this name already exists", variant: "destructive" });
-      return;
-    }
-
-    setIsAddingEngineerContact(true);
-    try {
-      const { error } = await supabase
-        .from("sss_engineer_contacts")
-        .insert({ engineer_name: name, phone_number: phone });
-      if (error) throw error;
-      toast({ title: "Success", description: "Engineer added successfully" });
-      setNewEngineerName("");
-      setNewEngineerPhone("");
-      setAddEngineerOpen(false);
-      fetchEngineerContacts();
-    } catch (error) {
-      console.error("Error adding engineer:", error);
-      toast({ title: "Error", description: "Failed to add engineer", variant: "destructive" });
-    } finally {
-      setIsAddingEngineerContact(false);
-    }
-  };
-
-  const handleDeleteEngineerContact = async () => {
-    if (!deleteEngineerTarget) return;
-    setIsDeletingEngineerContact(true);
-    try {
-      const { error } = await supabase
-        .from("sss_engineer_contacts")
-        .delete()
-        .eq("engineer_name", deleteEngineerTarget.engineer_name);
-      if (error) throw error;
-      toast({ title: "Success", description: "Engineer contact deleted successfully" });
-      setDeleteEngineerTarget(null);
-      fetchEngineerContacts();
-    } catch (error) {
-      console.error("Error deleting engineer contact:", error);
-      toast({ title: "Error", description: "Failed to delete engineer contact", variant: "destructive" });
-    } finally {
-      setIsDeletingEngineerContact(false);
-    }
-  };
-
-  const openDetailsModal = (contact) => {
-    setDetailsTarget(contact);
-    setDetailsForm({
-      phoneNumber: contact.phone_number || "",
-      email: contact.email || "",
-      bankName: contact.bank_name || "",
-      accountHolderName: contact.account_holder_name || "",
-      accountNumber: contact.account_number || "",
-      ifscCode: contact.ifsc_code || "",
-      branch: contact.branch || "",
-    });
-  };
-
-  const handleDetailsFormChange = (field, value) => {
-    setDetailsForm((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSaveDetails = async () => {
-    if (!detailsTarget) return;
-    if (!detailsForm.phoneNumber?.trim()) {
-      toast({ title: "Missing WhatsApp number", description: "WhatsApp number cannot be empty", variant: "destructive" });
-      return;
-    }
-    setIsSavingDetails(true);
-    try {
-      const { error } = await supabase
-        .from("sss_engineer_contacts")
-        .update({
-          phone_number: detailsForm.phoneNumber.trim(),
-          email: detailsForm.email || null,
-          bank_name: detailsForm.bankName || null,
-          account_holder_name: detailsForm.accountHolderName || null,
-          account_number: detailsForm.accountNumber || null,
-          ifsc_code: detailsForm.ifscCode || null,
-          branch: detailsForm.branch || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("engineer_name", detailsTarget.engineer_name);
-      if (error) throw error;
-      toast({ title: "Success", description: "Engineer details saved successfully" });
-      setDetailsTarget(null);
-      fetchEngineerContacts();
-    } catch (error) {
-      console.error("Error saving engineer details:", error);
-      toast({ title: "Error", description: "Failed to save engineer details", variant: "destructive" });
-    } finally {
-      setIsSavingDetails(false);
-    }
-  };
 
   // ── TADA Approval Recipients tab handlers ───────────────────────────
   const handleAddRecipient = async (e) => {
@@ -510,28 +360,6 @@ export default function MasterSections({ section }) {
 
   // ── Lists (kit) ─────────────────────────────────────────────────────
   // Each non-Items tab is its own client-side list with a single "all" tab.
-  const engineerList = useClientList({
-    key: "master-engineers",
-    data: { all: engineerContacts },
-    loading: engineerContactsLoading,
-    tabLabels: { all: "Engineers" },
-    searchKeys: ["engineer_name", "phone_number", "email"],
-    sort: "none",
-    columns: [
-      { key: "actions", label: "Actions", fixed: true, headerClassName: "text-right w-24", cellClassName: "text-right", cell: (c) => (
-        <RowActions name={c.engineer_name} onEdit={() => openDetailsModal(c)} onDelete={() => setDeleteEngineerTarget(c)} />
-      ) },
-      { key: "engineer_name", label: "Engineer Name", strong: true },
-      { key: "phone_number", label: "WhatsApp Number" },
-      { key: "email", label: "Email" },
-      { key: "bank_name", label: "Bank Name" },
-      { key: "account_holder_name", label: "Account Holder" },
-      { key: "account_number", label: "Account Number" },
-      { key: "ifsc_code", label: "IFSC Code" },
-      { key: "branch", label: "Branch" },
-    ],
-  });
-
   const recipientList = useClientList({
     key: "master-recipients",
     data: { all: approvalRecipients },
@@ -646,36 +474,11 @@ export default function MasterSections({ section }) {
         </div>
       )}
 
-      {/* ── Engineer Contacts Tab ────────────────────────────── */}
-      {/* Single source of truth for engineers app-wide — every page's
-          "Engineer Assign" field reads from this table (see
-          engineers.js). Add/remove an engineer here, nowhere else. */}
-      {section === "engineers" && (
-        <div className="space-y-3">
-          <ListToolbar
-            list={engineerList}
-            searchPlaceholder="Search engineers..."
-            actions={
-              <Button type="button" onClick={() => setAddEngineerOpen(true)} className="h-9 shrink-0 gap-1.5">
-                <Plus className="h-4 w-4" aria-hidden="true" /> Add Engineer
-              </Button>
-            }
-          />
-          <ListTable
-            list={engineerList}
-            rowKey={(c) => c.engineer_name}
-            emptyTitle="No engineer contacts yet."
-            ariaLabel="Engineer contacts"
-            minWidth="min-w-[1000px]"
-          />
-        </div>
-      )}
-
       {/* ── TADA Approval Recipients Tab ─────────────────────── */}
       {/* To/CC list for the Senior Approval email (sss-send-tada-
           approval-email), read live at send time — no code change
           needed to add/remove a recipient. The assigned engineer's
-          own email (Engineer Contacts tab) is added to CC on top of
+          own email (Settings > Profile) is added to CC on top of
           whatever's listed here automatically. */}
       {section === "recipients" && (
         <div className="space-y-3">
@@ -698,40 +501,6 @@ export default function MasterSections({ section }) {
           />
         </div>
       )}
-
-      {/* Add Engineer modal */}
-      <Modal isOpen={addEngineerOpen} onClose={() => setAddEngineerOpen(false)} title="Add Engineer" size="md">
-        <form onSubmit={handleAddEngineerContact} className="space-y-4">
-          <div className="space-y-1">
-            <label htmlFor="add-engineer-name" className="text-sm font-medium text-foreground">Engineer Name *</label>
-            <Input
-              id="add-engineer-name"
-              placeholder="Engineer name"
-              value={newEngineerName}
-              onChange={(e) => setNewEngineerName(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="add-engineer-phone" className="text-sm font-medium text-foreground">WhatsApp Number *</label>
-            <Input
-              id="add-engineer-phone"
-              placeholder="Enter WhatsApp number"
-              value={newEngineerPhone}
-              onChange={(e) => setNewEngineerPhone(e.target.value)}
-              required
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => setAddEngineerOpen(false)} disabled={isAddingEngineerContact}>Cancel</Button>
-            <Button type="submit" disabled={isAddingEngineerContact}>
-              {isAddingEngineerContact && <Loader2Icon className="animate-spin w-4 h-4 mr-2" />}
-              Add Engineer
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Add Recipient modal */}
       <Modal isOpen={addRecipientOpen} onClose={() => setAddRecipientOpen(false)} title="Add Recipient" size="md">
@@ -845,108 +614,6 @@ export default function MasterSections({ section }) {
             <Button type="button" onClick={handleDeleteItem} disabled={isDeletingItem} variant="destructive">
               {isDeletingItem && <Loader2Icon className="animate-spin w-4 h-4 mr-2" />}
               Delete
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Engineer contact delete confirmation */}
-      <Modal
-        isOpen={!!deleteEngineerTarget}
-        onClose={() => setDeleteEngineerTarget(null)}
-        title="Delete Engineer Contact"
-        size="sm"
-      >
-        <div className="p-2 space-y-4">
-          <p className="text-foreground">
-            Delete the WhatsApp number for{" "}
-            <span className="font-semibold">{deleteEngineerTarget?.engineer_name}</span>?
-          </p>
-          <div className="flex justify-end space-x-4">
-            <Button type="button" variant="outline" onClick={() => setDeleteEngineerTarget(null)}>Cancel</Button>
-            <Button type="button" onClick={handleDeleteEngineerContact} disabled={isDeletingEngineerContact} variant="destructive">
-              {isDeletingEngineerContact && <Loader2Icon className="animate-spin w-4 h-4 mr-2" />}
-              Delete
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Email & Bank Details modal — feeds the TADA Senior Approval email */}
-      <Modal
-        isOpen={!!detailsTarget}
-        onClose={() => setDetailsTarget(null)}
-        title={`Details — ${detailsTarget?.engineer_name || ""}`}
-        size="lg"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
-          <div className="space-y-1">
-            <label htmlFor="master-f5" className="text-sm font-medium text-foreground">WhatsApp Number</label>
-            <Input id="master-f5"
-              value={detailsForm.phoneNumber || ""}
-              onChange={(e) => handleDetailsFormChange("phoneNumber", e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="master-f6" className="text-sm font-medium text-foreground">Email</label>
-            <Input id="master-f6"
-              type="email"
-              placeholder="engineer@example.com"
-              value={detailsForm.email || ""}
-              onChange={(e) => handleDetailsFormChange("email", e.target.value)}
-            />
-          </div>
-          <div className="md:col-span-2 pt-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase">Bank Details for Transfer</p>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="master-f7" className="text-sm font-medium text-foreground">Bank Name</label>
-            <Input id="master-f7"
-              value={detailsForm.bankName || ""}
-              onChange={(e) => handleDetailsFormChange("bankName", e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="master-f8" className="text-sm font-medium text-foreground">Account Holder Name</label>
-            <Input id="master-f8"
-              value={detailsForm.accountHolderName || ""}
-              onChange={(e) => handleDetailsFormChange("accountHolderName", e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="master-f9" className="text-sm font-medium text-foreground">Account Number</label>
-            <Input id="master-f9"
-              value={detailsForm.accountNumber || ""}
-              onChange={(e) => handleDetailsFormChange("accountNumber", e.target.value)}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="master-f10" className="text-sm font-medium text-foreground">IFSC Code</label>
-            <Input id="master-f10"
-              value={detailsForm.ifscCode || ""}
-              onChange={(e) => handleDetailsFormChange("ifscCode", e.target.value)}
-            />
-          </div>
-          <div className="md:col-span-2 space-y-1">
-            <label htmlFor="master-f11" className="text-sm font-medium text-foreground">Branch</label>
-            <Input id="master-f11"
-              value={detailsForm.branch || ""}
-              onChange={(e) => handleDetailsFormChange("branch", e.target.value)}
-            />
-          </div>
-
-          <div className="md:col-span-2 flex justify-end gap-3 pt-4 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setDetailsTarget(null)} disabled={isSavingDetails}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleSaveDetails}
-              disabled={isSavingDetails}
-              
-            >
-              {isSavingDetails && <Loader2Icon className="animate-spin w-4 h-4 mr-2" />}
-              Save
             </Button>
           </div>
         </div>

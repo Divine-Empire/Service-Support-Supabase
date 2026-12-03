@@ -57,7 +57,6 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
     advancePaymentAttachmentUrl: "",
     seniorApprovalUrl: "",
     seniorApprovedBy: "",
-    holdOrder: "",
   }));
 
   const handleInputChange = (field, value) => {
@@ -187,10 +186,6 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
           return;
         }
       }
-      if (!formData.holdOrder) {
-        alert("Please select Hold Order");
-        return;
-      }
     }
 
     setIsSubmitting(true);
@@ -200,16 +195,12 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
       if (formData.stage === "Order Received") {
         const isFOC = formData.paymentMode === "FOC";
         const legacyRow = selectedTicket?.legacyOrderRow;
-        // On hold: no next-stage planned until released from the Hold Orders tab.
-        const planned =
-          formData.holdOrder === "Yes"
-            ? { site_visit_planned: legacyRow?.site_visit_planned || null, crm_verification_planned: null }
-            : await computeOrderPlanned({
-                serviceType: selectedTicket?.videoCallServiceType,
-                paymentMode: formData.paymentMode,
-                baseTime: new Date(),
-                existingSiteVisitPlanned: legacyRow?.site_visit_planned,
-              });
+        const planned = await computeOrderPlanned({
+          serviceType: selectedTicket?.videoCallServiceType,
+          paymentMode: formData.paymentMode,
+          baseTime: new Date(),
+          existingSiteVisitPlanned: legacyRow?.site_visit_planned,
+        });
 
         const orderFields = {
           client_attachment_url: formData.clientAttachmentUrl || null,
@@ -219,7 +210,6 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
           advance_payment_attachment: needsAdvanceAttachment(formData.paymentMode) ? formData.advancePaymentAttachmentUrl || null : null,
           senior_approval: isFOC ? null : formData.seniorApprovalUrl || null,
           senior_approved_by: isFOC ? null : formData.seniorApprovedBy || null,
-          hold_order: formData.holdOrder,
           last_updated_by: updatedByName,
           // The separate Order Received stage is gone — never feed it again.
           order_received_planned: null,
@@ -558,21 +548,6 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
             </div>
             </>
           )}
-          <div>
-            <Label>Hold Order *</Label>
-            <Select
-              value={formData.holdOrder || undefined}
-              onValueChange={(value) => handleInputChange("holdOrder", value)}
-            >
-              <SelectTrigger data-testid="select-hold-order">
-                <SelectValue placeholder="Select Yes / No" />
-              </SelectTrigger>
-              <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
-                <SelectItem value="Yes" className="hover:bg-blue-50 focus:bg-blue-50">Yes</SelectItem>
-                <SelectItem value="No" className="hover:bg-blue-50 focus:bg-blue-50">No</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
         </>
       );
     }
@@ -673,8 +648,7 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
                     isSubmitting ||
                     isUploadingClientAttachment ||
                     isUploadingAdvancePayment ||
-                    isUploadingSeniorApproval ||
-                    (formData.stage === "Order Received" && !formData.holdOrder)
+                    isUploadingSeniorApproval
                   }
                   data-testid="button-submit-followup"
                   className="px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 disabled:opacity-70 disabled:transform-none"

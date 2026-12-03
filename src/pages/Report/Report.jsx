@@ -511,7 +511,6 @@ function QuotationTab({ range, reloadKey }) {
 
 const FOLLOWUP_STATUS_TONE = {
   Resolved: "bg-green-100 text-green-800",
-  "On Hold": "bg-amber-100 text-amber-800",
   Pending: "bg-blue-100 text-blue-800",
 };
 
@@ -535,7 +534,6 @@ const OUTSIDE_COLUMNS = [
   { h: "Follow-Up Planned", v: (r) => (r.followUpPlanned ? fmtDate(r.followUpPlanned) : "") },
   { h: "Resolved On", v: (r) => fmtDateTime(r.resolvedOn) },
   { h: "Payment Mode", v: (r) => r.paymentMode },
-  { h: "Hold Released?", v: (r) => r.released },
   { h: "Engineer", v: (r) => r.engineer },
 ];
 
@@ -772,10 +770,9 @@ function FollowUpTab({ range, reloadKey }) {
         <Loading />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <StatCard label="Follow-Up Planned" value={planned.length} />
             <StatCard label="Resolved" value={count("Resolved")} tone="green" />
-            <StatCard label="On Hold" value={count("On Hold")} tone="amber" />
             <StatCard label="Pending" value={count("Pending")} tone="purple" />
           </div>
           <FollowUpSection
@@ -788,7 +785,7 @@ function FollowUpTab({ range, reloadKey }) {
           />
           <FollowUpSection
             title={`2. Resolved in this range, planned outside it (${resolvedOutside.length})`}
-            subtitle="Order Received resolved (or hold released) in the range, but follow-up planned before or after it."
+            subtitle="Order Received resolved in the range, but follow-up planned before or after it."
             columns={OUTSIDE_COLUMNS}
             rows={resolvedOutside}
             filename="FollowUp_Resolved_Outside_Range"

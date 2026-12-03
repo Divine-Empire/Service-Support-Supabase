@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { MultiSelect } from "../../components/ui/multi-select";
 import { Button } from "../../components/ui/button";
 import { useToast } from "../../hooks/use-toast";
-import { Loader2Icon, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
 import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
@@ -16,9 +16,9 @@ import useAuth from "../../hooks/useAuth";
 import { useSessionState } from "../../hooks/useSessionState";
 import FilterDialog, { FilterSection } from "../../components/shared/FilterDialog";
 import { FOLLOW_UP_COLUMNS, toCsvTable } from "./columns";
-import { computeOrderPlanned } from "./followUpHelpers";
 import FollowUpFormModal from "./FollowUpFormModal";
 import EditHistoryModal from "./EditHistoryModal";
+import FollowUpDetailsDialog from "./FollowUpDetailsDialog";
 
 // Order Received form dropdowns (same sss_dropdown categories the old
 // Order Received page used).
@@ -40,6 +40,7 @@ export default function FollowUp() {
   // The Follow-Up form (a pending ticket) and the History edit modal (a follow-up row): null = closed.
   const [followUpTicket, setFollowUpTicket] = useState(null);
   const [editHistoryRow, setEditHistoryRow] = useState(null);
+  const [detailsRow, setDetailsRow] = useState(null);
   const [followUpData, setFollowUpData] = useState([]);
   const [searchItem, setSearchItem] = useSessionState("followup", "pageSearch", "");
   const [enquiryTypeFilter, setEnquiryTypeFilter] = useSessionState("followup", "enquiryType", [], Array.isArray);
@@ -53,10 +54,6 @@ export default function FollowUp() {
   const { toast } = useToast();
   const [pendingData, setPendingData] = useState([]);
   const [historyData, setHistoryData] = useState([]);
-  // Order Received rows with hold_order = 'Yes' (not released yet).
-  const [holdData, setHoldData] = useState([]);
-  const [selectedHoldIds, setSelectedHoldIds] = useState([]);
-  const [isReleasingHold, setIsReleasingHold] = useState(false);
   const [masterData, setMasterData] = useState({});
 
   const uniqueEnquiryTypes = useMemo(() => {
@@ -86,7 +83,6 @@ export default function FollowUp() {
 
       if (ticketIds.length === 0) {
         setPendingData([]);
-        setHoldData([]);
         setFollowUpData([]);
         setTicketsMap({});
         return;
@@ -154,7 +150,6 @@ export default function FollowUp() {
 
       const ticketsMapObj = {};
       const pending = [];
-      const hold = [];
 
       (ticketsData || []).forEach((t) => {
         const q = quotationByTicket.get(t.ticket_id);
@@ -214,22 +209,12 @@ export default function FollowUp() {
             legacyOrderRow: orderRow,
             clientAttachment: orderRow.client_attachment_url || "",
           });
-        } else if (orderRow.hold_order === "Yes") {
-          hold.push({
-            ...base,
-            orderRow,
-            paymentMode: orderRow.payment_mode,
-            holdDate: orderRow.created_at,
-          });
         }
       });
 
       setTicketsMap(ticketsMapObj);
       setPendingData(pending);
-      setHoldData(hold);
-      setSelectedHoldIds([]);
-      // History hides Order Received rows still on hold.
-      setFollowUpData((followUpRows || []).filter((f) => f.hold_order !== "Yes"));
+      setFollowUpData(followUpRows || []);
     } catch (error) {
       console.error("Error fetching data:", error);
       setLoadError(error.message || "Failed to load data");
@@ -272,55 +257,7 @@ export default function FollowUp() {
   const handleFollowUpClick = (ticket) => setFollowUpTicket(ticket);
   const handleEditHistoryAttachmentClick = (row) => setEditHistoryRow(row);
 
-  // Hold Orders tab: release the selected orders and generate their
-  // next-stage planned from the release time.
-  const handleReleaseHold = async () => {
-    const rows = holdData.filter((h) => selectedHoldIds.includes(h.orderRow.id));
-    if (rows.length === 0) return;
-
-    setIsReleasingHold(true);
-    try {
-      const releasedAt = new Date();
-      const results = await Promise.all(
-        rows.map(async (h) => {
-          const planned = await computeOrderPlanned({
-            serviceType: h.videoCallServiceType,
-            paymentMode: h.paymentMode,
-            baseTime: releasedAt,
-            existingSiteVisitPlanned: h.orderRow.site_visit_planned,
-          });
-          return supabase
-            .from("sss_follow_up")
-            .update({
-              hold_order: "No",
-              hold_released_at: releasedAt.toISOString(),
-              hold_released_by: localStorage.getItem("currentUsername") || null,
-              last_updated_by: updatedByName,
-              ...planned,
-            })
-            .eq("id", h.orderRow.id)
-            .eq("hold_order", "Yes");
-        })
-      );
-      const failed = results.find((r) => r.error);
-      if (failed) throw failed.error;
-
-      toast({
-        title: "Success",
-        description: `${rows.length} order(s) released from hold`,
-      });
-      fetchData();
-    } catch (error) {
-      console.error("Error releasing hold orders:", error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to release hold orders",
-        variant: "destructive",
-      });
-    } finally {
-      setIsReleasingHold(false);
-    }
-  };
+  const handleViewDetails = (row) => setDetailsRow(row);
 
   const filteredPendingData = pendingData
     .filter((item) => {
@@ -342,36 +279,6 @@ export default function FollowUp() {
       return matchesSearch && matchesEnquiryType && matchesUpdatedBy;
     })
     .reverse();
-
-  const filteredHoldData = holdData
-    .filter((item) => {
-      const q = searchItem.toLowerCase();
-      const matchesSearch =
-        String(item.ticketId || "").toLowerCase().includes(q) ||
-        String(item.clientName || "").toLowerCase().includes(q) ||
-        String(item.companyName || "").toLowerCase().includes(q) ||
-        String(item.phoneNumber || "").toLowerCase().includes(q) ||
-        String(item.quotationNo || "").toLowerCase().includes(q);
-
-      const matchesEnquiryType =
-        enquiryTypeFilter.length === 0 ||
-        enquiryTypeFilter.some((c) => (item.enquiryTypes || []).includes(c));
-
-      return matchesSearch && matchesEnquiryType;
-    })
-    .reverse();
-
-  const allHoldSelected =
-    filteredHoldData.length > 0 &&
-    filteredHoldData.every((h) => selectedHoldIds.includes(h.orderRow.id));
-
-  const toggleHoldSelected = (id) =>
-    setSelectedHoldIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-
-  const toggleAllHoldSelected = () =>
-    setSelectedHoldIds(allHoldSelected ? [] : filteredHoldData.map((h) => h.orderRow.id));
 
   const enrichedFollowUpData = followUpData.map((item) => {
     const ticketDetails = ticketsMap[item.ticket_id] || {};
@@ -480,34 +387,17 @@ export default function FollowUp() {
 
   // Rows are already searched / enquiry-type- / date-chip-filtered above; the list hook only
   // owns the tab, paging and visible columns. Tab counts are therefore the filtered counts.
-  const columns = FOLLOW_UP_COLUMNS.map((c) =>
-    c.key === "hold:select"
-      ? {
-          ...c,
-          label: (
-            <input
-              type="checkbox"
-              aria-label="Select all held orders"
-              checked={allHoldSelected}
-              onChange={toggleAllHoldSelected}
-              className="h-4 w-4"
-              data-testid="checkbox-hold-all"
-            />
-          ),
-        }
-      : c
-  );
+  const columns = FOLLOW_UP_COLUMNS;
   const list = useClientList({
     key: "followup",
     data: {
       pending: finalFilteredPendingDataa,
-      hold: filteredHoldData,
       history: finalFilteredHistoryDataa,
     },
     loading: fetchLoading,
     error: loadError,
     onRetry: fetchData,
-    tabLabels: { pending: "Pending", hold: "Hold Orders", history: "History" },
+    tabLabels: { pending: "Pending", history: "History" },
     columns,
     sort: "none",
   });
@@ -523,12 +413,7 @@ export default function FollowUp() {
 
   const handleExportCsv = () => {
     const cols = list.activeColumns;
-    const rows =
-      activeTab === "history"
-        ? finalFilteredHistoryDataa
-        : activeTab === "hold"
-        ? filteredHoldData
-        : finalFilteredPendingDataa;
+    const rows = activeTab === "history" ? finalFilteredHistoryDataa : finalFilteredPendingDataa;
     if (rows.length === 0) {
       toast({ title: "Nothing to export", description: "No rows match the current filters.", variant: "destructive" });
       return;
@@ -538,7 +423,7 @@ export default function FollowUp() {
   };
 
   // Everything that narrows the list besides the search box lives in the Filters dialog.
-  const dateChipsApply = activeTab !== "hold";
+  const dateChipsApply = true;
   // Names offered in "Last Updated By": whoever appears in that tab's own rows.
   const updatedByOptions = (rows) =>
     Array.from(new Set(rows.map((r) => String(r.lastUpdatedBy ?? r.last_updated_by ?? "").trim()).filter(Boolean))).sort();
@@ -664,18 +549,7 @@ export default function FollowUp() {
           </p>
         </FilterSection>
       </FilterDialog>
-        {activeTab !== "hold" && <ColumnSelector {...list.columnPanel} />}
-        {activeTab === "hold" && (
-          <Button
-            type="button"
-            onClick={handleReleaseHold}
-            disabled={selectedHoldIds.length === 0 || isReleasingHold}
-            data-testid="button-release-hold"
-          >
-            {isReleasingHold && <Loader2Icon className="animate-spin w-4 h-4 mr-2" />}
-            Submit ({selectedHoldIds.length})
-          </Button>
-        )}
+        <ColumnSelector {...list.columnPanel} />
       </div>
 
       <ListTable
@@ -683,16 +557,14 @@ export default function FollowUp() {
         ctx={{
           onFollowUp: handleFollowUpClick,
           onEditHistory: handleEditHistoryAttachmentClick,
-          selectedHoldIds,
-          onToggleHold: toggleHoldSelected,
+          onViewDetails: handleViewDetails,
         }}
         rowKey={(r, tab) =>
-          tab === "hold" ? r.orderRow.id : tab === "pending" ? r.ticketId : r.id ?? r.ticket_id + "-" + r.created_at
+          tab === "pending" ? r.ticketId : r.id ?? r.ticket_id + "-" + r.created_at
         }
         cardTitle={(r) => r.ticketId}
         emptyTitle={{
           pending: "No pending follow-ups found.",
-          hold: "No orders on hold.",
           history: "No follow-up history found.",
         }}
         ariaLabel="Follow-ups"
@@ -709,6 +581,8 @@ export default function FollowUp() {
           onCancelled={(ticketId) => setPendingData((prev) => prev.filter((t) => t.ticketId !== ticketId))}
         />
       )}
+
+      {detailsRow && <FollowUpDetailsDialog row={detailsRow} onClose={() => setDetailsRow(null)} />}
 
       {editHistoryRow && (
         <EditHistoryModal

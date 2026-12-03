@@ -68,7 +68,6 @@ const COLUMNS = [
   { key: "advancePayment", label: "Advance Payment", defaultVisible: false, cell: (r) => fileLink(r.advancePaymentAttachment) },
   { key: "seniorApproval", label: "Senior Approval", defaultVisible: false, cell: (r) => fileLink(r.seniorApproval) },
   { key: "seniorApprovedBy", label: "Senior Approved By", defaultVisible: false, text: (r) => r.seniorApprovedBy },
-  { key: "holdOrder", label: "Hold Order", defaultVisible: false, text: (r) => r.holdOrder },
   { key: "siteVisitDate", label: "Site Visit Date", defaultVisible: true, text: (r) => formatDate(r.siteVisitDate) },
   { key: "serviceReportFile", label: "Service Report", defaultVisible: true, cell: (r) => fileLink(r.serviceReportFile) },
   { key: "quotationReceiveFile", label: "Quotation Receive", defaultVisible: true, cell: (r) => fileLink(r.quotationReceiveFile) },
@@ -140,7 +139,7 @@ export default function CrmVerification() {
           .in("ticket_id", ticketIds),
         supabase
           .from("sss_follow_up")
-          .select("ticket_id, client_attachment_url, payment_term, acceptance_via, payment_mode, advance_payment_attachment, senior_approval, senior_approved_by, hold_order, created_at")
+          .select("ticket_id, client_attachment_url, payment_term, acceptance_via, payment_mode, advance_payment_attachment, senior_approval, senior_approved_by, created_at")
           .eq("stage", "Order Received")
           .in("ticket_id", ticketIds)
           .order("created_at", { ascending: false }),
@@ -198,7 +197,6 @@ export default function CrmVerification() {
           advancePaymentAttachment: ord.advance_payment_attachment || "",
           seniorApproval: ord.senior_approval || "",
           seniorApprovedBy: ord.senior_approved_by || "",
-          holdOrder: ord.hold_order || "",
         };
 
         const crm = crmByTicket.get(ticketId);

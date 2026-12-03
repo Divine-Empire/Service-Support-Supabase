@@ -57,7 +57,6 @@ export const navigation = [
       { label: "Dropdown", href: "/master/dropdown" },
       { label: "Company Details", href: "/master/company" },
       { label: "Item Master", href: "/master/items" },
-      { label: "Engineer List", href: "/master/engineers" },
       { label: "Recipients for Mail", href: "/master/recipients" },
       { label: "TAT Master", href: "/master/tat" },
     ],
@@ -94,6 +93,14 @@ export function landingPath(user) {
   const items = visibleNavigation(user);
   const assigned = items.find((item) => !ALWAYS_VISIBLE.includes(item.name));
   return (assigned || items[0])?.href || "/";
+}
+
+// Route guard: may this user open the page with this catalog key?
+export function canOpenPage(user, name) {
+  if (user?.role === "admin" || ALWAYS_VISIBLE.includes(name)) return true;
+  const item = navigation.find((i) => i.name === name);
+  if (item?.adminOnly) return false;
+  return allowedPageNames(user).includes(name);
 }
 
 // Menu item for the header title; a sub-page reads "Master · Dropdown".

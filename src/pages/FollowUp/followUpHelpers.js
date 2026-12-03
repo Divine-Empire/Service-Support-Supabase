@@ -15,7 +15,7 @@ export async function uploadFollowUpFile(ticketId, file) {
   return supabase.storage.from("ticket_enquiry").getPublicUrl(path).data.publicUrl;
 }
 
-// Next stage once an order is confirmed and not on hold:
+// Next stage once an order is confirmed:
 //   Site Visit ticket -> site_visit_planned (Site Visit -> TADA -> OTP -> CRM -> Invoice)
 //   FOC               -> nothing (closes at Order Received)
 //   anything else     -> crm_verification_planned (CRM Verification -> Invoice; every ticket passes CRM)
