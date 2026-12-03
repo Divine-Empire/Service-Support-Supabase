@@ -106,10 +106,12 @@ const DataTable = ({
                 {headers.map((header, index) => {
                   const label = typeof header === 'object' ? header.label : header;
                   const customClass = typeof header === 'object' ? header.className || '' : '';
+                  const customStyle = typeof header === 'object' ? header.style : undefined;
                   return (
                     <th
                       key={index}
                       scope="col"
+                      style={customStyle}
                       className={`whitespace-nowrap border-b border-brand-200 bg-secondary px-3.5 py-2.5 text-left text-xs font-semibold text-brand-800 ${customClass}`}
                     >
                       {label}

@@ -6,6 +6,7 @@ import { useToast } from "../../hooks/use-toast";
 import { Calendar } from "lucide-react";
 import VisitCalendarModal from "../../components/VisitCalendarModal";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { fetchEngineerNames } from "../../lib/supabase/engineers";
 import { COLUMNS } from "./columns";
@@ -109,14 +110,14 @@ export default function SiteVisitPlan() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           siteName: t.site_address || "",
           warrantyCheck: warrantyByTicket.get(t.ticket_id) || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           plannedAt: plannedByTicket.get(t.ticket_id) || "",
         };
 
@@ -231,8 +232,7 @@ export default function SiteVisitPlan() {
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign },
-      { key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category },
-      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "transportation", label: "Transportation", allLabel: "All Transportation", get: (r) => r.transportation, tabs: ["history"] },
     ],
     columns: COLUMNS,

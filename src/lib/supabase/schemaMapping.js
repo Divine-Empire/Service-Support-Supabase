@@ -63,16 +63,15 @@ export const SCHEMA_MAPPING = {
       { sheetColumn: "I", sheetIndex: 8, sheetField: "phoneNumber", supabaseColumn: "phone_number", type: "text" },
       { sheetColumn: "K", sheetIndex: 10, sheetField: "siteAddress", supabaseColumn: "site_address", type: "text" },
       { sheetColumn: "L", sheetIndex: 11, sheetField: "gstNo", supabaseColumn: "gst_no", type: "text" },
-      { sheetColumn: null, sheetIndex: null, sheetField: "gstAddress", supabaseColumn: "gst_address", type: "text", note: "NEW column, migration 0050 — reintroduces the field dropped in migration 0029 (see notFields below for that history), now actually populated: required via UI validation (not DB-enforced) and, for Existing clients, autofilled together with gstNo from the production Lead-To-Order-Supabase-New project's lto_client_master.billing_address (not the retired company_details table). Shown as 'Billing Address' on Invoice.jsx's Pending tab." },
+      { sheetColumn: null, sheetIndex: null, sheetField: "gstAddress", supabaseColumn: "gst_address", type: "text", note: "NEW column, migration 0050 — reintroduces the field dropped in migration 0029 (see notFields below for that history), now actually populated: OPTIONAL in the UI (empty string allowed, since 0084-era change) and, for Existing clients, autofilled together with gstNo from the production Lead-To-Order-Supabase-New project's lto_client_master.billing_address (not the retired company_details table). Shown as 'Billing Address' on Invoice.jsx's Pending tab." },
       { sheetColumn: "M", sheetIndex: 12, sheetField: "machineName", supabaseColumn: "machine_name", type: "text", note: "Comma-joined list of selected machines." },
-      { sheetColumn: "N", sheetIndex: 13, sheetField: "category", supabaseColumn: "category", type: "text", note: "Labeled 'Category' in the UI (single-select). History: sheet col N -> 'category' -> renamed to 'enquiry_type' in migration 0015 -> renamed BACK to 'category' in migration 0043 (freed up by column T's field moving to 'sub_category' first), when a genuinely new 'enquiry_type' field was introduced. Sourced from dropdown category='category' (NABL/Service/Spare-style values)." },
+      // N: the old 'category' column (and 'sub_category', sheet col T) were DROPPED in migration 0084 — Enquiry Type (below) replaces them.
       { sheetColumn: "O", sheetIndex: 14, sheetField: "mentionIssue", supabaseColumn: "mention_issue", type: "text" },
       { sheetColumn: "P", sheetIndex: 15, sheetField: "serviceLocation", supabaseColumn: "service_location", type: "text" },
       { sheetColumn: "Q", sheetIndex: 16, sheetField: "challanCopy", supabaseColumn: "challan_copy", type: "text", note: "Drive file URL; only set when serviceLocation === 'Warehouse'." },
       { sheetColumn: "R", sheetIndex: 17, sheetField: "machinePhoto", supabaseColumn: "machine_photo", type: "text", note: "Drive file URL; only set when serviceLocation === 'Warehouse'." },
       { sheetColumn: "S", sheetIndex: 18, sheetField: "videoCall", supabaseColumn: "video_call", type: "text", note: "'Yes' or 'No'." },
-      { sheetColumn: "T", sheetIndex: 19, sheetField: "subCategory", supabaseColumn: "sub_category", type: "text", note: "Labeled 'Sub-Category' in the UI (multi-select, comma-joined). History: sheet col T -> 'new_category' -> renamed to 'category' in migration 0015 -> renamed to 'sub_category' in migration 0043 (to free up the 'category' name for column N above). Sourced from dropdown category='sub_category' (machine-group values)." },
-      { sheetColumn: null, sheetIndex: null, sheetField: "enquiryType", supabaseColumn: "enquiry_type", type: "text", note: "NEW column, migration 0043 — not from the legacy sheet. Labeled 'Enquiry Type' in the UI (single-select), sourced from dropdown category='enquiry_type' (brand new, initially empty — seed via Master > Dropdown). Intended to drive planned/TAT calculation for stages AFTER Invoice (not yet implemented as of this migration)." },
+      { sheetColumn: null, sheetIndex: null, sheetField: "enquiryType", supabaseColumn: "enquiry_type", type: "text[]", note: "text[] since migration 0084 (multi-select; PostgREST returns / accepts a JS array, [] when empty) and it REPLACES the dropped category / sub_category columns. Values come from dropdown category='enquiry_type' (NABL, NON-NABL, SERVICE, SPARE). Originally: NEW column, migration 0043 — not from the legacy sheet. Labeled 'Enquiry Type' in the UI (required multi-select), sourced from dropdown category='enquiry_type' (brand new, initially empty — seed via Master > Dropdown). Intended to drive planned/TAT calculation for stages AFTER Invoice (not yet implemented as of this migration)." },
       { sheetColumn: "U", sheetIndex: 20, sheetField: "videoCallTime", supabaseColumn: "video_call_time", type: "text" },
       { sheetColumn: "V", sheetIndex: 21, sheetField: "engineerAssign", supabaseColumn: "engineer_assign", type: "text" },
       { sheetColumn: "AJ", sheetIndex: 35, sheetField: "otp", supabaseColumn: "otp", type: "text", note: "Only generated when videoCall === 'Yes'." },
@@ -143,12 +142,13 @@ export const SCHEMA_MAPPING = {
       "exceeds (~1400 rows). A plain unpaginated fetch silently truncates and was a real live bug in " +
       "Ticket-and-Enquiry.jsx and VideoCallSolution.jsx (fixed once discovered) before this helper existed.",
     fields: [
-      { sheetColumn: null, sheetField: null, supabaseColumn: "category", type: "text", note: "One of: call_type, source_of_enquiry, enquiry_receiver_name, category, sub_category, enquiry_type, service_location, engineer_assign_name, machine_name, item_name, quotation_share_by, transportation, payment_term, payment_mode, invoice_posted_by, acceptance_via." },
+      { sheetColumn: null, sheetField: null, supabaseColumn: "category", type: "text", note: "One of: call_type, source_of_enquiry, enquiry_receiver_name, enquiry_type, reschedule_reason, service_location, engineer_assign_name, machine_name, item_name, quotation_share_by, transportation, payment_term, payment_mode, invoice_posted_by, acceptance_via." },
       { sheetColumn: null, sheetField: null, supabaseColumn: "value", type: "text" },
     ],
     notFields: [
-      "category='category' corresponds to sheet header 'Requirement Service Category' (masterData[0][\"Category\"] in Ticket-and-Enquiry.jsx), labeled 'Category' in the UI (single-select) — renamed from dropdown category='enquiry_type' in migration 0043 (values unchanged: NABL/Service/Spare-style combos) when tickets.enquiry_type was renamed to tickets.category. Not to be confused with...",
-      "category='sub_category' corresponds to sheet header 'Category' (masterData[0][\"Sub-Category\"] in Ticket-and-Enquiry.jsx), labeled 'Sub-Category' in the UI (multi-select) — renamed from dropdown category='category' in migration 0043 (values unchanged: machine-group names) when tickets.category was renamed to tickets.sub_category. A completely different option list from 'category' above, despite the similar naming.",
+      "(RETIRED in migration 0084, no longer read by any page) category='category' corresponds to sheet header 'Requirement Service Category' (masterData[0][\"Category\"] in Ticket-and-Enquiry.jsx), labeled 'Category' in the UI (single-select) — renamed from dropdown category='enquiry_type' in migration 0043 (values unchanged: NABL/Service/Spare-style combos) when tickets.enquiry_type was renamed to tickets.category. Not to be confused with...",
+      "(RETIRED in migration 0084, no longer read by any page) category='sub_category' corresponds to sheet header 'Category' (masterData[0][\"Sub-Category\"] in Ticket-and-Enquiry.jsx), labeled 'Sub-Category' in the UI (multi-select) — renamed from dropdown category='category' in migration 0043 (values unchanged: machine-group names) when tickets.category was renamed to tickets.sub_category. A completely different option list from 'category' above, despite the similar naming.",
+      "category='reschedule_reason' (migration 0082) — options for the mandatory Reschedule Reason select in VideoCallSolutionModal.jsx (Rescheduled for Technical Expert / Client Requested Rescheduling / Client Not Attended); managed from Master > Dropdown. service_location now holds Online / Offline.",
       "category='enquiry_type' is a BRAND NEW category introduced in migration 0043 (initially empty, no rows seeded yet) — sources Ticket-and-Enquiry.jsx's brand new 'Enquiry Type' field (tickets.enquiry_type, also new), intended to drive planned/TAT calculation for stages after Invoice. Seed via Master > Dropdown once the actual option list is decided.",
       "category='item_name' corresponds to sheet header 'Item-Name' (masterData[0][\"Item-Name\"] in VideoCallSolution.jsx) — seeded in migration 0025, 1414 unique values (case-insensitive de-dup) extracted live from the DROPDOWN sheet, a real spare-parts catalog rather than a short fixed list.",
       "category='quotation_share_by' corresponds to sheet header 'Quotation shared by' (masterData[0][\"Quotation Share by\"] in Quotation.jsx) — seeded in migration 0026, 14 unique values.",
@@ -244,8 +244,8 @@ export const SCHEMA_MAPPING = {
       { sheetColumn: "X", sheetIndex: 23, sheetField: "actual3", supabaseColumn: "created_at", type: "timestamptz", note: "Defaults to now() at insert time; doubles as this stage's completion timestamp." },
       { sheetColumn: "AO", sheetIndex: 37, sheetField: null, supabaseColumn: "video_call_planned", type: "timestamp without time zone", note: "Renamed from 'planned_at' in migration 0019 to match the <next_stage>_planned convention. Computed by src/lib/supabase/stagePlanning.js's 'videoCall' rule and submitted by the frontend at insert time: NULL unless tickets.service_location != 'Warehouse' AND tickets.video_call = 'Yes' (see warehouse_planned/quotation_planned below — the three are mutually exclusive, checked in that priority order in Warranty-Check.jsx's handleSubmit); otherwise warranty_check's own submit-time timestamp + tat_config['Video-Call'].duration_minutes. Gates src/pages/VideoCallSolution/VideoCallSolution.jsx." },
       { sheetColumn: "Y", sheetIndex: 24, sheetField: null, supabaseColumn: "delay_minutes", type: "integer", note: "Trigger-computed only, see description above. Never written by the frontend." },
-      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "warehouse_planned", type: "timestamptz", note: "Added in migration 0035, reworked in 0038 and 0040. TWO writers: (1) stagePlanning.js's 'warehouse' rule, submitted by the frontend on THIS row at Warranty-Check submit time, ONLY when tickets.service_location = 'Warehouse' (takes priority over video_call_planned/quotation_planned that same submit); (2) public.video_call_apply_downstream_planned() (AFTER INSERT on video_call, migration 0040) once a video_call attempt resolves with enquiry_solved='no' AND that attempt's service_type = 'Warehouse' — NOT mutually exclusive with quotation_planned in that case (see below); both get stamped, so the ticket is pending in both Warehouse.jsx and Quotation.jsx simultaneously until each is completed independently (explicit, user-confirmed choice)." },
-      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "quotation_planned", type: "timestamptz", note: "Added in migration 0021, reworked in 0035, 0038 and 0040. Readiness stamp for Quotation, centralized here regardless of which path a ticket took. THREE writers: (1) stagePlanning.js's 'quotationDirect' rule, submitted by the frontend at insert time on THIS row when the ticket matches neither warehouse_planned's nor video_call_planned's condition (service_location != 'Warehouse' AND video_call != 'Yes') — the ticket skips both Warehouse and Video-Call entirely; (2) public.warehouse_apply_quotation_planned() (AFTER INSERT on warehouse) once the Warehouse path completes; (3) public.video_call_apply_downstream_planned() (AFTER INSERT on video_call, renamed from video_call_apply_quotation_planned in migration 0040) whenever a video_call attempt resolves with enquiry_solved='no' on the Video-Call path — regardless of service_type, so this always fires alongside warehouse_planned's writer (2) above when service_type='Warehouse'. Lives here rather than on video_call/warehouse/tickets specifically so Quotation.jsx only ever has to check one column regardless of which path a ticket took." },
+      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "warehouse_planned", type: "timestamptz", note: "Added in migration 0035, reworked in 0038 and 0040. TWO writers: (1) stagePlanning.js's 'warehouse' rule, submitted by the frontend on THIS row at Warranty-Check submit time, ONLY when tickets.service_location = 'Warehouse' (takes priority over video_call_planned/quotation_planned that same submit); (2) public.video_call_apply_downstream_planned() (AFTER INSERT on video_call, migration 0040) once a video_call attempt resolves with enquiry_solved='Not Solved' AND that attempt's service_type = 'Warehouse' — NOT mutually exclusive with quotation_planned in that case (see below); both get stamped, so the ticket is pending in both Warehouse.jsx and Quotation.jsx simultaneously until each is completed independently (explicit, user-confirmed choice)." },
+      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "quotation_planned", type: "timestamptz", note: "Added in migration 0021, reworked in 0035, 0038 and 0040. Readiness stamp for Quotation, centralized here regardless of which path a ticket took. THREE writers: (1) stagePlanning.js's 'quotationDirect' rule, submitted by the frontend at insert time on THIS row when the ticket matches neither warehouse_planned's nor video_call_planned's condition (service_location != 'Warehouse' AND video_call != 'Yes') — the ticket skips both Warehouse and Video-Call entirely; (2) public.warehouse_apply_quotation_planned() (AFTER INSERT on warehouse) once the Warehouse path completes; (3) public.video_call_apply_downstream_planned() (AFTER INSERT on video_call, renamed from video_call_apply_quotation_planned in migration 0040) whenever a video_call attempt resolves with enquiry_solved='Not Solved' on the Video-Call path — regardless of service_type, so this always fires alongside warehouse_planned's writer (2) above when service_type='Warehouse'. Lives here rather than on video_call/warehouse/tickets specifically so Quotation.jsx only ever has to check one column regardless of which path a ticket took." },
     ],
   },
 
@@ -259,27 +259,28 @@ export const SCHEMA_MAPPING = {
       "leave a history record without permanently closing out the ticket (another user may complete it " +
       "later), so multiple attempts per ticket_id are allowed. A ticket is 'pending' when it has no video_call " +
       "row yet, OR its LATEST row (by created_at) has enquiry_solved = 'rescheduled'; it's 'history' once the " +
-      "latest row is 'yes' or 'no'. The live/regeneratable OTP during the pending phase (the Resend/Regenerate " +
+      "latest row is 'Solved' or 'Not Solved'. The live/regeneratable OTP during the pending phase (the Resend/Regenerate " +
       "button, which persists immediately) stays on tickets.otp — there's no video_call row to hold it until " +
       "an attempt is actually submitted. otp_generation here is only the final snapshot of whatever OTP was " +
-      "verified at submit time (only set when enquiry_solved = 'yes'). delay_minutes is trigger-computed " +
+      "verified at submit time (only set when enquiry_solved = 'Solved'). delay_minutes is trigger-computed " +
       "(public.video_call_set_delay(), migration 0021) as warranty_check.video_call_planned - " +
       "video_call.created_at, in minutes — same negative-when-late/positive-when-early convention as " +
       "warranty_check.delay_minutes. An AFTER INSERT trigger (public.video_call_apply_downstream_planned(), " +
       "renamed from video_call_apply_quotation_planned in migration 0040) writes back to " +
-      "warranty_check.quotation_planned whenever enquiry_solved='no', and ALSO to " +
-      "warranty_check.warehouse_planned when that same 'no' attempt's service_type = 'Warehouse' (not " +
+      "warranty_check.quotation_planned whenever enquiry_solved='Not Solved', and ALSO to " +
+      "warranty_check.warehouse_planned when that same 'Not Solved' attempt's service_type = 'Warehouse' (not " +
       "mutually exclusive — both get stamped in that case; see those fields' notes on the warrantyCheck entry).",
     fields: [
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "ticket_uuid", type: "uuid", note: "FK -> tickets(uuid), the real relational key (migration 0030). NOT unique — multiple attempts allowed (see description)." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "ticket_id", type: "text", note: "Plain denormalized column (no longer the FK, see ticket_uuid) — still populated at insert, used for display/search." },
-      { sheetColumn: "AF", sheetIndex: 31, sheetField: "videoCallServicesSolve", supabaseColumn: "enquiry_solved", type: "text", note: "'yes' | 'no' | 'rescheduled'." },
+      { sheetColumn: "AF", sheetIndex: 31, sheetField: "videoCallServicesSolve", supabaseColumn: "enquiry_solved", type: "text", note: "'Solved' | 'Not Solved' | 'rescheduled' (was 'yes' | 'no' before migration 0083)." },
+      { sheetColumn: null, sheetIndex: null, sheetField: "rescheduleReason", supabaseColumn: "reschedule_reason", type: "text", note: "Migration 0082. Mandatory dropdown (category 'reschedule_reason') when enquiry_solved = 'rescheduled'; blank otherwise." },
       { sheetColumn: "AG", sheetIndex: 32, sheetField: "afterVideoCallGenerateOTP", supabaseColumn: "otp_generation", type: "text", note: "Snapshot of tickets.otp at the moment it was verified — only set when enquiry_solved = 'yes'. The live/regeneratable value stays on tickets.otp while pending." },
       { sheetColumn: "AH", sheetIndex: 33, sheetField: "otpVarificationStatus", supabaseColumn: "regeneration_status", type: "text", note: "Final outcome status: 'Verified' | 'Rescheduled' | 'Skipped'. The legacy sheet also used this column's value 'Regenerated OTP' as a live interim marker during Resend/Regenerate — that interim state isn't persisted here since it happens before any video_call row exists." },
-      { sheetColumn: "AI", sheetIndex: 34, sheetField: "audioUrl", supabaseColumn: "audio_link", type: "text", note: "Supabase Storage URL, replacing the old Google Drive upload. Only set when enquiry_solved = 'no'." },
+      { sheetColumn: "AI", sheetIndex: 34, sheetField: "audioUrl", supabaseColumn: "audio_link", type: "text", note: "Supabase Storage URL, replacing the old Google Drive upload. Only set when enquiry_solved = 'Not Solved'." },
       { sheetColumn: "AJ", sheetIndex: 35, sheetField: "remarks", supabaseColumn: "remarks", type: "text" },
-      { sheetColumn: "AK", sheetIndex: 36, sheetField: "itemQty", supabaseColumn: "item_qty", type: "jsonb", note: "[{ item, qty }, ...]. Only set when enquiry_solved = 'no'. Stored as jsonb instead of the legacy stringified-JSON text." },
-      { sheetColumn: "AL", sheetIndex: 37, sheetField: "serviceType", supabaseColumn: "service_type", type: "text", note: "Only set when enquiry_solved = 'no'." },
+      { sheetColumn: "AK", sheetIndex: 36, sheetField: "itemQty", supabaseColumn: "item_qty", type: "jsonb", note: "[{ item, qty }, ...]. Only set when enquiry_solved = 'Not Solved'. Stored as jsonb instead of the legacy stringified-JSON text." },
+      { sheetColumn: "AL", sheetIndex: 37, sheetField: "serviceType", supabaseColumn: "service_type", type: "text", note: "Only set when enquiry_solved = 'Not Solved'." },
       { sheetColumn: "AM", sheetIndex: 38, sheetField: "rescheduledTime", supabaseColumn: "rescheduled_time", type: "timestamptz", note: "Only set when enquiry_solved = 'rescheduled'." },
       { sheetColumn: "AN", sheetIndex: 39, sheetField: "alternateEngineer", supabaseColumn: "alternate_engineer", type: "text", note: "Only set when enquiry_solved = 'rescheduled'." },
       { sheetColumn: "AD", sheetIndex: 29, sheetField: "actual2", supabaseColumn: "created_at", type: "timestamptz", note: "Defaults to now() at insert time; doubles as this attempt's completion timestamp." },
@@ -332,7 +333,7 @@ export const SCHEMA_MAPPING = {
       "The page's 'Cancel Ticket' flow now inserts into public.cancelled_tickets (migration 0046) — same as " +
       "video_call's Cancel flow.",
       "The pending/history 'Item List' button shows the latest video_call row's item_qty (only populated when " +
-      "that stage's enquiry_solved = 'no') — this table has no item list field of its own; a ticket only " +
+      "that stage's enquiry_solved = 'Not Solved') — this table has no item list field of its own; a ticket only " +
       "reaches Quotation via that path or by skipping Video-Call entirely (in which case the item list is empty).",
     ],
   },
@@ -534,7 +535,7 @@ export const SCHEMA_MAPPING = {
       "set via TWO independent paths (migration 0040): (1) the frontend, at Warranty-Check submit time, when " +
       "tickets.service_location = 'Warehouse' (takes priority over that same submit's video_call_planned/" +
       "quotation_planned); (2) public.video_call_apply_downstream_planned() (AFTER INSERT on video_call) when " +
-      "a video_call attempt resolves with enquiry_solved='no' AND service_type = 'Warehouse' — this path is " +
+      "a video_call attempt resolves with enquiry_solved='Not Solved' AND service_type = 'Warehouse' — this path is " +
       "NOT mutually exclusive with Quotation, so such a ticket is pending in both Warehouse.jsx and " +
       "Quotation.jsx at once. One row per ticket, inserted once at submission (no revision support, same as " +
       "warranty_check/site_visit/tada). " +
@@ -566,11 +567,11 @@ export const SCHEMA_MAPPING = {
     description:
       "Stage 10, owned by src/pages/Invoice/Invoice.jsx. Gated by order_received.invoice_planned. One row per ticket, " +
       "inserted once at submission (no revision support, same as prior stages). Branches into TWO independent " +
-      "(non-exclusive-in-code, but practically exclusive since enquiry_type is single-select) next-stage " +
+      "(non-exclusive-in-code, but enquiry_type is multi-select (text[]) so both can apply) next-stage " +
       "readiness stamps, both computed at insert time via src/lib/supabase/stagePlanning.js, migration 0045: " +
       "calibration_planned (this row's own created_at + tat_config['Calibration'].duration_minutes) ONLY when " +
-      "tickets.enquiry_type = 'NABL' — gates Calibration (src/pages/Calibration/Calibration.jsx); spare_dispatch_planned " +
-      "(created_at + tat_config['Spare Dispatch'].duration_minutes) ONLY when tickets.enquiry_type = 'SPARE' " +
+      "tickets.enquiry_type includes 'NABL' / 'NON-NABL' — gates Calibration (src/pages/Calibration/Calibration.jsx); spare_dispatch_planned " +
+      "(created_at + tat_config['Spare Dispatch'].duration_minutes) ONLY when tickets.enquiry_type includes 'SPARE' " +
       "— gates Spare Dispatch Details (src/pages/SpareDispatchDetails/SpareDispatchDetails.jsx). Any other enquiry_type value (or " +
       "none set) skips both branches entirely. " +
       "delay_minutes is trigger-computed (public.invoice_set_delay(), migration 0036) as " +
@@ -598,8 +599,8 @@ export const SCHEMA_MAPPING = {
       { sheetColumn: null, sheetIndex: null, sheetField: "attachmentNABL", supabaseColumn: "attachment_nabl", type: "text", note: "Same Storage bucket/prefix as attachment_service." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "otp", type: "text", note: "Legacy 6-digit code generated client-side on submission — purpose unclear (nothing downstream verifies it), preserved as-is." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "created_at", type: "timestamptz", note: "Defaults to now() at insert time; doubles as this stage's completion timestamp." },
-      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "calibration_planned", type: "timestamptz", note: "Readiness stamp for Calibration.jsx — only set when tickets.enquiry_type='NABL'. See description above." },
-      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "spare_dispatch_planned", type: "timestamptz", note: "Migration 0045. Readiness stamp for SpareDispatchDetails.jsx — only set when tickets.enquiry_type='SPARE'. See description above." },
+      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "calibration_planned", type: "timestamptz", note: "Readiness stamp for Calibration.jsx — only set when tickets.enquiry_type includes NABL/NON-NABL. See description above." },
+      { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "spare_dispatch_planned", type: "timestamptz", note: "Migration 0045. Readiness stamp for SpareDispatchDetails.jsx — only set when tickets.enquiry_type includes 'SPARE'. See description above." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "calibration_status", type: "text", note: "Migration 0060. Calibration Pending status: 'Draft Copy Shared' / 'Confirmation Pending' / free text (Other). Edited inline on Calibration; Draft Copy Shared older than 72 h flips to Confirmation Pending via sss_calibration_escalate_status() (called when the page opens)." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "calibration_status_updated_at", type: "timestamptz", note: "Migration 0060. Trigger-stamped whenever calibration_status changes. Never written by the frontend." },
       { sheetColumn: null, sheetIndex: null, sheetField: null, supabaseColumn: "delay_minutes", type: "integer", note: "Trigger-computed only, see description above. Never written by the frontend." },
@@ -622,7 +623,7 @@ export const SCHEMA_MAPPING = {
     description:
       "Calibration stage, owned by src/pages/Calibration/Calibration.jsx (migration 0045 — previously an unmigrated, " +
       "sheet-wired page). Gated by invoice.calibration_planned, which is only ever set for " +
-      "tickets.enquiry_type='NABL'. One row per ticket, inserted once at submission. " +
+      "tickets.enquiry_type includes NABL/NON-NABL. One row per ticket, inserted once at submission. " +
       "calibration_certificate_planned is submitted by the frontend at insert time, computed via " +
       "src/lib/supabase/stagePlanning.js's 'calibrationCertificate' rule as this row's own created_at + " +
       "tat_config['Calibration Certificate'].duration_minutes — gates the next stage, " +
@@ -678,7 +679,7 @@ export const SCHEMA_MAPPING = {
     primaryKey: "id",
     description:
       "Spare Dispatch stage, owned by src/pages/SpareDispatchDetails/SpareDispatchDetails.jsx (new page, migration 0045). Gated " +
-      "by invoice.spare_dispatch_planned, which is only ever set for tickets.enquiry_type='SPARE'. One row " +
+      "by invoice.spare_dispatch_planned, which is only ever set for tickets.enquiry_type includes 'SPARE'. One row " +
       "per ticket, inserted once at submission. No `<next_stage>_planned` column — nothing comes after this " +
       "stage yet. delay_minutes is trigger-computed (public.spare_dispatch_details_set_delay()) as " +
       "round((invoice.spare_dispatch_planned - spare_dispatch_details.created_at)) in minutes — the " +

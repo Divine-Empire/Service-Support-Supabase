@@ -3,6 +3,7 @@ import { ListToolbar, ListTable, StatusBadge } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { formatDate } from "../../lib/format";
 
 const COLUMNS = [
@@ -11,7 +12,7 @@ const COLUMNS = [
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: false, text: (r) => r.phoneNumber },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 200, text: (r) => r.companyName },
-  { key: "category", label: "Category", defaultVisible: true, text: (r) => r.category },
+  { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: true, wrap: true, width: 250, text: (r) => r.mentionIssue },
   { key: "cancelledFromStage", label: "Cancelled From Stage", defaultVisible: true, cell: (r) =>
     r.cancelledFromStage ? <StatusBadge tone="danger">{r.cancelledFromStage}</StatusBadge> : "" },
@@ -62,8 +63,9 @@ export default function CancelledTickets() {
           clientName: t?.client_name || "",
           phoneNumber: t?.phone_number || "",
           companyName: t?.company_name || "",
-          category: t?.category || "",
           mentionIssue: t?.mention_issue || "",
+          enquiryType: enquiryTypeText(t?.enquiry_type),
+          enquiryTypes: enquiryTypeList(t?.enquiry_type),
           CREName: t?.cre_name || "",
         };
       });
@@ -96,7 +98,7 @@ export default function CancelledTickets() {
     onRetry: fetchCancelledTickets,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
-      { key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "stage", label: "Cancelled From Stage", allLabel: "All Stages", get: (r) => r.cancelledFromStage },
     ],
     columns: COLUMNS,

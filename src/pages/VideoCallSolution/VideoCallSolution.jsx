@@ -4,6 +4,7 @@ import { useClientList } from "../../hooks/useClientList";
 import useAuth from "../../hooks/useAuth";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { fetchEngineerNames } from "../../lib/supabase/engineers";
 import { fetchItemNames } from "../../lib/supabase/items";
@@ -90,8 +91,9 @@ export default function VideoCallSolution() {
           siteName: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           // sss_tickets.remarks (the ticket's own remarks) — distinct from the
           // video-call attempt's `remarks` on History rows.
           ticketRemarks: t.remarks || "",
@@ -108,11 +110,12 @@ export default function VideoCallSolution() {
 
         // Latest attempt still 'rescheduled' (or no attempt yet) => still
         // pending — a ticket only leaves Video-Call once an attempt lands
-        // on 'yes' or 'no'.
+        // on 'Solved' or 'Not Solved'.
         const latest = latestAttemptByTicket.get(t.ticket_id);
 
         if (!latest || latest.enquiry_solved === "rescheduled") {
-          pending.push(base);
+          // A rescheduled attempt keeps the ticket pending; show why it was rescheduled.
+          pending.push({ ...base, rescheduleReason: latest?.reschedule_reason || "" });
         } else {
           history.push({
             ...base,
@@ -157,6 +160,7 @@ export default function VideoCallSolution() {
   // Lead-To-Order-Supabase-New uses) — see items.js.
   const DROPDOWN_CATEGORY_TO_KEY = {
     service_location: "Service Location",
+    reschedule_reason: "Reschedule Reason",
   };
 
   const fetchMasterSheet = async () => {
@@ -208,7 +212,7 @@ export default function VideoCallSolution() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
-      { key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
       { key: "sourceOfEnquiry", label: "Source of enquiry", allLabel: "All Sources", get: (r) => r.sourceOfEnquiry },
       ...(isAdmin ? [{ key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign }] : []),

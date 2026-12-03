@@ -144,18 +144,12 @@ function WeeklyTab({ range, reloadKey }) {
   const rows = useMemo(() => {
     if (!data) return [];
     const r = data.result;
-    const sum = (key) => CATS.reduce((a, c) => a + r[c][key], 0);
     const conv = (c) => {
-      const p = c === "TOTAL" ? sum("tillDatePending") : r[c].tillDatePending;
-      const b = c === "TOTAL" ? sum("totalBilling") : r[c].totalBilling;
-      return p === 0 ? "-" : `${((b / p) * 100).toFixed(1)}%`;
+      const p = r[c].tillDatePending;
+      return p === 0 ? "-" : `${((r[c].totalBilling / p) * 100).toFixed(1)}%`;
     };
-    const val = (c, key) => (c === "TOTAL" ? sum(key) : r[c][key]);
-    const noInvoiceValue = (c) => c === "OTHER" || c === "NON NABL";
-    // TOTAL for invoice value only covers categories that have a dedicated
-    // amount column (SPARE/SERVICE/NABL).
-    const invTotal = ["SPARE", "SERVICE", "NABL"].reduce((a, c) => a + r[c].invoiceValue, 0);
-    const invBilling = ["SPARE", "SERVICE", "NABL"].reduce((a, c) => a + r[c].totalBilling, 0);
+    const val = (c, key) => r[c][key];
+    const noInvoiceValue = (c) => c === "NON NABL";
     return [
       { label: "OUTGOING ENQUIRIES", get: (c) => val(c, "outgoingEnq") },
       { label: "↳ Total Value", sub: true, get: (c) => inr(val(c, "outgoingValue")) },
@@ -167,12 +161,11 @@ function WeeklyTab({ range, reloadKey }) {
       { label: "CONVERSION %", get: conv },
       {
         label: "INVOICE VALUE",
-        get: (c) => (c === "TOTAL" ? inr(invTotal) : noInvoiceValue(c) ? "-" : inr(r[c].invoiceValue)),
+        get: (c) => (noInvoiceValue(c) ? "-" : inr(r[c].invoiceValue)),
       },
       {
         label: "AVG TCK SIZE",
         get: (c) => {
-          if (c === "TOTAL") return invBilling === 0 ? "-" : inr(invTotal / invBilling);
           if (noInvoiceValue(c) || r[c].totalBilling === 0) return "-";
           return inr(r[c].invoiceValue / r[c].totalBilling);
         },
@@ -194,7 +187,7 @@ function WeeklyTab({ range, reloadKey }) {
       <div className="flex items-center justify-between px-4 py-2">
         <p className="text-xs text-gray-400">
           {data ? `${fmtDate(data.start)} – ${fmtDate(data.end)}` : ""} · TILL DATE PENDING ENQ always
-          reflects the last 60 days · OTHER = mixed categories (e.g. SPARE AND SERVICE)
+          reflects the last 60 days · a ticket with several enquiry types is counted in each of its columns (TOTAL counts it once)
         </p>
         <Button size="sm" variant="outline" onClick={handleExport} disabled={!data}>
           <Download className="mr-1 h-4 w-4" /> Export

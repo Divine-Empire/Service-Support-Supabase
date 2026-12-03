@@ -35,7 +35,25 @@ export default function ListTable({ list, rowKey, emptyTitle = "No records found
   const dataCols = cols.filter((c) => !c.fixed);
   const title = typeof emptyTitle === "object" ? emptyTitle[list.tab] || "No records found" : emptyTitle;
 
-  const headers = cols.map((c) => ({ label: c.label, className: c.headerClassName }));
+  // Frozen (sticky-left) columns: a column with `sticky: true` + `stickyWidth` (px) stays put on
+  // horizontal scroll; each one sits right after the previous frozen column.
+  const stickyLeft = {};
+  let leftAcc = 0;
+  cols.forEach((c) => {
+    if (c.sticky) {
+      stickyLeft[c.key] = leftAcc;
+      leftAcc += c.stickyWidth || 0;
+    }
+  });
+  const stickyStyle = (c) => (c.sticky
+    ? { position: "sticky", left: stickyLeft[c.key], width: c.stickyWidth, minWidth: c.stickyWidth, maxWidth: c.stickyWidth }
+    : undefined);
+
+  const headers = cols.map((c) => ({
+    label: c.label,
+    className: `${c.headerClassName || ""} ${c.sticky ? "z-30" : ""}`,
+    style: stickyStyle(c),
+  }));
 
   return (
     <DataTable
@@ -49,8 +67,8 @@ export default function ListTable({ list, rowKey, emptyTitle = "No records found
           {cols.map((c) => (
             <td
               key={c.key}
-              className={`px-3.5 py-2.5 align-top text-sm text-foreground ${c.strong ? "font-semibold" : ""} ${c.wrap ? "whitespace-normal" : "whitespace-nowrap"} ${c.cellClassName || ""}`}
-              style={c.width ? (c.wrap ? { minWidth: c.width, maxWidth: c.width } : { minWidth: c.width }) : undefined}
+              className={`px-3.5 py-2.5 align-top text-sm text-foreground ${c.strong ? "font-semibold" : ""} ${c.wrap ? "whitespace-normal" : "whitespace-nowrap"} ${c.sticky ? "z-10 bg-card" : ""} ${c.cellClassName || ""}`}
+              style={c.sticky ? stickyStyle(c) : c.width ? (c.wrap ? { minWidth: c.width, maxWidth: c.width } : { minWidth: c.width }) : undefined}
             >
               {c.wrap ? <WrapCell col={c} row={row} ctx={ctx} /> : renderValue(c, row, ctx)}
             </td>

@@ -8,6 +8,7 @@ import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
 import { formatDate, formatDateTime, formatDateTimeShort, formatDelayLabel, delayTone } from "../../lib/format";
 import { CalibrationStatusCell, CalibrationStatusBadge } from "./calibrationStatus";
@@ -82,7 +83,7 @@ export default function Calibration() {
       await supabase.rpc("sss_calibration_escalate_status");
 
       // Tickets ready for Calibration (invoice.calibration_planned set —
-      // true for tickets with enquiry_type = 'NABL' or 'NON-NABL').
+      // true for tickets with enquiry_type includes 'NABL' or 'NON-NABL').
       const { data: invoiceRows, error: invoiceError } = await supabase
         .from("sss_invoice")
         .select("ticket_id, calibration_planned")
@@ -142,7 +143,8 @@ export default function Calibration() {
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
           CREName: t.cre_name || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           serviceLocation: t.service_location || "",
           quotationNo: q?.quotation_no || "",
           quotationPdfLink: q?.quotation_pdf_link || "",
@@ -154,7 +156,7 @@ export default function Calibration() {
           invoiceNo: inv?.invoice_no_nabl || inv?.invoice_no_service || inv?.invoice_no_spare || "",
           invoiceCopy: inv?.attachment_nabl || inv?.attachment_service || inv?.attachment_spare || "",
           // Shown as separate columns on the Pending tab (NABL/Service only —
-          // Calibration is gated by enquiry_type='NABL', so Spare never
+          // Calibration is gated by enquiry_type NABL / NON-NABL, so Spare never
           // applies here, unlike the combined fallback chain above).
           invoiceNoService: inv?.invoice_no_service || "",
           invoiceNoNabl: inv?.invoice_no_nabl || "",
@@ -208,7 +210,7 @@ export default function Calibration() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "invoiceNo"],
     filters: [
-      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
     ],
     columns: COLUMNS,

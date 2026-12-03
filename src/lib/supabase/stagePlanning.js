@@ -13,6 +13,7 @@
  */
 
 import { supabase } from "./client";
+import { enquiryTypeList } from "../enquiryType";
 
 /** Duration_minutes for a tat_config row, or `fallbackMinutes` if that stage isn't configured yet. */
 export async function getStageTatMinutes(stageName, fallbackMinutes = 60) {
@@ -228,27 +229,29 @@ export const STAGE_PLANNING_RULES = {
     baseTime: (ctx) => ctx.orderReceivedSubmittedAt,
   },
 
-  // Invoice -> Calibration. When tickets.enquiry_type = 'NABL' or 'NON-NABL'.
+  // Invoice -> Calibration. When tickets.enquiry_type (text[]) includes 'NABL' or 'NON-NABL'.
   // Every other enquiry_type skips Calibration entirely (planned stays null).
   // Base time is Invoice's own submit-time timestamp.
   calibration: {
     tatStageName: "Calibration",
     shouldPlan: (ctx) => {
-      const type = String(ctx.ticket?.enquiryType || "").trim().toUpperCase();
-      return type === "NABL" || type === "NON-NABL" || type === "NON NABL";
+      // enquiry_type is multi-select: Calibration when ANY selected type is NABL / NON-NABL.
+      return enquiryTypeList(ctx.ticket?.enquiryType).some((t) => {
+        const type = t.trim().toUpperCase();
+        return type === "NABL" || type === "NON-NABL" || type === "NON NABL";
+      });
     },
     baseTime: (ctx) => ctx.invoiceSubmittedAt,
   },
 
-  // Invoice -> Spare Dispatch Details. When tickets.enquiry_type = 'SPARE'
-  // OR tickets.service_location = 'Warehouse' (either is enough) — mutually exclusive with 'calibration' above in practice
-  // (enquiry_type is single-select), but not enforced here; both rules are
-  // independent and simply check their own condition. Base time is
+  // Invoice -> Spare Dispatch Details. When tickets.enquiry_type (text[]) includes 'SPARE'
+  // OR tickets.service_location = 'Warehouse' (either is enough). enquiry_type is multi-select, so this
+  // can run alongside 'calibration' above; both rules are independent and simply check their own condition. Base time is
   // Invoice's own submit-time timestamp.
   sparedispatch: {
     tatStageName: "Spare Dispatch",
     shouldPlan: (ctx) =>
-      ctx.ticket?.enquiryType === "SPARE" ||
+      enquiryTypeList(ctx.ticket?.enquiryType).includes("SPARE") ||
       String(ctx.ticket?.serviceLocation || "").trim().toLowerCase() === "warehouse",
     baseTime: (ctx) => ctx.invoiceSubmittedAt,
   },

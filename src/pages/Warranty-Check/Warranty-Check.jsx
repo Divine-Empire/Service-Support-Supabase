@@ -15,6 +15,7 @@ import { ListToolbar, ListTable, StatusBadge } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
 import { formatDate, formatDateTime, delayTone } from "../../lib/format";
 
@@ -50,7 +51,7 @@ const COLUMNS = [
   { key: "siteAddress", label: "Site Address", defaultVisible: false, wrap: true, width: 200, text: (r) => r.siteAddress },
   { key: "gstNo", label: "GST No.", defaultVisible: false, text: (r) => r.gstNo },
   { key: "machineName", label: "Machine Name", defaultVisible: true, wrap: true, width: 160, text: (r) => r.machineName },
-  { key: "category", label: "Category", defaultVisible: true, text: (r) => r.category },
+  { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: false, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
   { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
@@ -121,8 +122,9 @@ export default function WarrantyCheck() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
@@ -284,7 +286,7 @@ export default function WarrantyCheck() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
-      { key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
       { key: "clientType", label: "Client Type", allLabel: "All Client Types", get: (r) => r.clientType },
       { key: "warranty", label: "Warranty", allLabel: "All Warranty", get: (r) => (r.warrantyCheck === "yes" ? "Yes" : "No"), tabs: ["history"] },

@@ -8,11 +8,14 @@ import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 
-// Categories whose key reads badly as a heading (see migration 0043 for the renames).
+// Categories whose key reads badly as a heading.
 const CATEGORY_LABELS = {
-  category: "Category (Requirement Service Type)",
-  sub_category: "Sub-Category (Machine Group)",
+  reschedule_reason: "Reschedule Reason",
 };
+// Retired categories (tickets.category / sub_category were dropped in migration 0084): hidden from the master.
+const HIDDEN_CATEGORIES = new Set(["category", "sub_category"]);
+// Always listed, even before they have any value, so they can be managed from here.
+const ALWAYS_LISTED = ["reschedule_reason"];
 const categoryLabel = (cat) =>
   CATEGORY_LABELS[cat] || String(cat).replace(/_/g, " ");
 
@@ -48,7 +51,7 @@ export default function DropdownMaster() {
     load();
   }, []);
 
-  const categories = [...new Set(rows.map((r) => r.category))];
+  const categories = [...new Set([...rows.map((r) => r.category), ...ALWAYS_LISTED])].filter((c) => !HIDDEN_CATEGORIES.has(c));
   const grouped = Object.fromEntries(categories.map((c) => [c, rows.filter((r) => r.category === c)]));
   const maxRows = Math.max(0, ...categories.map((c) => grouped[c].length));
 

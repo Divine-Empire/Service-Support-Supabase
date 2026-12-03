@@ -4,6 +4,7 @@ import { Modal } from "../../components/ui/modal";
 import { useToast } from "../../hooks/use-toast";
 import MakeQuotation from "./MakeQuotation";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { ListToolbar, ListTable } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
@@ -128,7 +129,8 @@ export default function Quotation() {
           timeStemp: t.created_at || "",
           planned: plannedByTicket.get(t.ticket_id) || "",
           actual: q?.created_at || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           sourceOfEnquiry: t.source_of_enquiry || "",
           callType: t.call_type || "",
           enquiryReceiverName: t.enquiry_receiver_name || "",
@@ -139,7 +141,6 @@ export default function Quotation() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
@@ -239,7 +240,7 @@ export default function Quotation() {
     filters: [
       // Quotation Copy = the "Quotation PDF" column; "Not Uploaded" = that cell is blank.
       { key: "quotationCopy", label: "Quotation Copy", allLabel: "All Quotation Copy", get: (r) => (String(r.quotationPdfLink || "").trim() ? "Uploaded" : "Not Uploaded") },
-      { key: "category", label: "Category", allLabel: "All Categories", multi: true, get: (r) => r.category },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", multi: true, get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "shareBy", label: "Share By", allLabel: "All Share By", get: (r) => r.quotationShareBy, tabs: ["history"] },
     ],
     columns: isAdmin ? COLUMNS : COLUMNS_NON_ADMIN,

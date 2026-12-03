@@ -54,7 +54,6 @@ export const COLUMNS = [
   { key: "siteAddress", label: "Site Address", defaultVisible: false, wrap: true, width: 200, text: (r) => r.siteAddress },
   { key: "gstNo", label: "GST No.", defaultVisible: false, text: (r) => r.gstNo },
   { key: "machineName", label: "Machine Name", defaultVisible: true, text: (r) => r.machineName },
-  { key: "category", label: "Category", defaultVisible: false, text: (r) => r.category },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: false, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: false, text: (r) => r.serviceLocation },
   { key: "warrantyCheck", label: "Warranty Check", defaultVisible: true, tabs: ["pending"], text: (r) => r.warrantyCheck },

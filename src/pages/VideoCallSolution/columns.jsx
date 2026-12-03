@@ -13,7 +13,7 @@ export const formatCallingTime = (v) => {
 
 export const isOtpVerified = (r) => r.otpVarificationStatus === "Yes" || r.otpVarificationStatus === "Verified";
 export const otpLabel = (r) => (isOtpVerified(r) ? "Verified" : r.otpVarificationStatus === "Skipped" ? "Skipped" : "Not Verified");
-export const solvedLabel = (r) => (r.videoCallServicesSolve === "yes" ? "Yes" : "No");
+export const solvedLabel = (r) => (r.videoCallServicesSolve === "Solved" ? "Solved" : "Not Solved");
 
 // Pending: Action + ticket details. History: same details plus the video-call outcome.
 export const COLUMNS = [
@@ -39,7 +39,7 @@ export const COLUMNS = [
   { key: "siteAddress", label: "Site Address", defaultVisible: false, wrap: true, width: 200, text: (r) => r.siteAddress },
   { key: "gstNo", label: "GST No.", defaultVisible: false, text: (r) => r.gstNo },
   { key: "machineName", label: "Machine Name", defaultVisible: true, wrap: true, width: 180, text: (r) => r.machineName },
-  { key: "category", label: "Category", defaultVisible: false, text: (r) => r.category },
+  { key: "enquiryType", label: "Enquiry Type", defaultVisible: false, text: (r) => r.enquiryType },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: true, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "ticketRemarks", label: "Ticket Remarks", defaultVisible: false, wrap: true, width: 200, text: (r) => r.ticketRemarks },
   { key: "engineerAssign", label: "Engineer Assign", defaultVisible: false, adminOnly: true, text: (r) => r.engineerAssign },
@@ -49,8 +49,9 @@ export const COLUMNS = [
     ) : null },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
   { key: "videoCallServicesSolve", label: "Video Call Services Solve", defaultVisible: true, tabs: ["history"], cell: (r) => (
-    <StatusBadge tone={r.videoCallServicesSolve === "yes" ? "success" : "danger"}>{solvedLabel(r)}</StatusBadge>
+    <StatusBadge tone={r.videoCallServicesSolve === "Solved" ? "success" : "danger"}>{solvedLabel(r)}</StatusBadge>
   ) },
+  { key: "rescheduleReason", label: "Reschedule Reason", defaultVisible: false, wrap: true, width: 200, text: (r) => r.rescheduleReason },
   { key: "otpVerifications", label: "OTP Verifications", defaultVisible: true, tabs: ["history"], cell: (r) => (
     <StatusBadge tone={isOtpVerified(r) ? "success" : r.otpVarificationStatus === "Skipped" ? "info" : "danger"}>{otpLabel(r)}</StatusBadge>
   ) },

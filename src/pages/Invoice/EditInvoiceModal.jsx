@@ -3,6 +3,8 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Modal } from "../../components/ui/modal";
+import { MultiSelect } from "../../components/ui/multi-select";
+import { enquiryTypeList } from "../../lib/enquiryType";
 import {
   Select,
   SelectContent,
@@ -32,7 +34,7 @@ export default function EditInvoiceModal({ row: editingHistoryRow, masterData, o
       siteAddress: ticket.siteAddress || "",
       quotationNo: ticket.quotationNo || "",
       quotationPdfLink: ticket.quotationPdfLink || "",
-      enquiryType: ticket.enquiryType || "",
+      enquiryType: enquiryTypeList(ticket.enquiryTypes ?? ticket.enquiryType),
       invoicePostedBy: ticket.invoicePostedBy || "",
       invoiceDate: ticket.invoiceDate || "",
       invoiceNoNABL: ticket.invoiceNoNABL || "",
@@ -108,9 +110,9 @@ export default function EditInvoiceModal({ row: editingHistoryRow, masterData, o
       // later Enquiry Type edit would otherwise leave them silently stale
       // (e.g. a ticket switched from NON-NABL to NABL would never get
       // calibration_planned set, and so would never appear in Calibration.jsx).
-      const originalEnquiryType = editingHistoryRow.enquiryType || "";
-      const newEnquiryType = editFormData.enquiryType || "";
-      const enquiryTypeChanged = newEnquiryType !== originalEnquiryType;
+      const originalTypes = enquiryTypeList(editingHistoryRow.enquiryTypes ?? editingHistoryRow.enquiryType);
+      const newTypes = enquiryTypeList(editFormData.enquiryType);
+      const enquiryTypeChanged = [...originalTypes].sort().join("|") !== [...newTypes].sort().join("|");
       let enquiryTypeBlocked = false;
 
       if (enquiryTypeChanged) {
@@ -139,7 +141,7 @@ export default function EditInvoiceModal({ row: editingHistoryRow, masterData, o
           // -- an edit shouldn't quietly shift the TAT deadline.
           const planningCtx = {
             ticket: {
-              enquiryType: newEnquiryType,
+              enquiryType: newTypes,
               serviceLocation: editingHistoryRow.serviceLocation || "",
             },
             invoiceSubmittedAt: editingHistoryRow.invoiceCreatedAt
@@ -165,7 +167,7 @@ export default function EditInvoiceModal({ row: editingHistoryRow, masterData, o
       if (enquiryTypeChanged && !enquiryTypeBlocked) {
         const { error: ticketError } = await supabase
           .from("sss_tickets")
-          .update({ enquiry_type: newEnquiryType || null })
+          .update({ enquiry_type: newTypes })
           .eq("uuid", editingHistoryRow.ticketUuid);
 
         if (ticketError) throw ticketError;
@@ -237,30 +239,12 @@ export default function EditInvoiceModal({ row: editingHistoryRow, masterData, o
 
             <div>
               <Label>Enquiry Type</Label>
-              <Select
-                value={editFormData.enquiryType || undefined}
-                onValueChange={(value) => handleEditInputChange("enquiryType", value)}
-              >
-                <SelectTrigger data-testid="select-edit-enquiry-type">
-                  <SelectValue placeholder="Select enquiry type" />
-                </SelectTrigger>
-                <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
-                  {masterData.length > 0 && masterData[0]["Enquiry Type"] ? (
-                    masterData[0]["Enquiry Type"].map(
-                      (item, ind) =>
-                        item && (
-                          <SelectItem key={ind} value={item} className="hover:bg-blue-50 focus:bg-blue-50">
-                            {item}
-                          </SelectItem>
-                        )
-                    )
-                  ) : (
-                    <SelectItem value="loading" disabled>
-                      Loading options...
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+              <MultiSelect
+                options={[...new Set(masterData[0]?.["Enquiry Type"] || [])].filter(Boolean)}
+                value={editFormData.enquiryType}
+                onChange={(value) => handleEditInputChange("enquiryType", value)}
+                placeholder="Select enquiry type(s)"
+              />
             </div>
 
             <div>

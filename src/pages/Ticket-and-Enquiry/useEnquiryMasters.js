@@ -16,20 +16,12 @@ export function useEnquiryMasters() {
 
   // Maps public.dropdown's `category` keys to the display keys the rest of
   // this component's JSX already expects (masterData[0]["Call type"], etc.)
-  // Maps public.dropdown's `category` keys to the display keys the rest of
-  // this component's JSX expects. Renamed in migration 0043 to match the
-  // renamed tickets columns: dropdown category='category' now holds the
-  // NABL/Service/Spare-style values (source for the "Category" field,
-  // formerly "Enquiry-Type"), 'sub_category' holds the machine-group values
-  // (source for "Sub-Category", formerly "Category"), and 'enquiry_type' is
-  // a brand new, initially-empty category sourcing the brand new "Enquiry
-  // Type" field.
+  // Note: the 'category' / 'sub_category' dropdowns were retired; Enquiry Type
+  // (multi-select, NABL / NON-NABL / SERVICE / SPARE) replaces them.
   const DROPDOWN_CATEGORY_TO_KEY = {
     call_type: "Call type",
     source_of_enquiry: "Source of enquiry",
     enquiry_receiver_name: "Enquiry Receiver Name",
-    category: "Category",
-    sub_category: "Sub-Category",
     enquiry_type: "Enquiry Type",
     service_location: "Service Location",
     machine_name: "Machine Name",

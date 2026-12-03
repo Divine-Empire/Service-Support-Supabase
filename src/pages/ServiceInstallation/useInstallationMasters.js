@@ -34,8 +34,6 @@ export function useInstallationMasters() {
     call_type: "Call type",
     source_of_enquiry: "Source of enquiry",
     enquiry_receiver_name: "Enquiry Receiver Name",
-    category: "Category",
-    sub_category: "Sub-Category",
     enquiry_type: "Enquiry Type",
     service_location: "Service Location",
     machine_name: "Machine Name",

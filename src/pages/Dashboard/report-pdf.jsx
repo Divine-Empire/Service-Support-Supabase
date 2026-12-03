@@ -101,9 +101,9 @@ export const ReportDocument = ({ summaryData, detailedData, followUpCategoryBrea
 
   const getHeaders = (stageName) => {
     if (stageName === "Follow-Up") {
-      return ["Date", "Company Name", "Category", "Site Address", "Stage", "Additional Details"];
+      return ["Date", "Company Name", "Enquiry Type", "Site Address", "Stage", "Additional Details"];
     } else if (stageName === "Site Visit Plan") {
-      return ["Date", "Company Name", "Site Address", "Category"];
+      return ["Date", "Company Name", "Site Address", "Enquiry Type"];
     }
     return ["Ticket ID", "Company Name", "Client Name", "Details", "Delay (Days)"];
   };
@@ -215,7 +215,7 @@ export const ReportDocument = ({ summaryData, detailedData, followUpCategoryBrea
             {stageName === "Follow-Up" && followUpCategoryBreakdown && Object.keys(followUpCategoryBreakdown).length > 0 && (
               <View style={{ marginBottom: 10, padding: 5, backgroundColor: '#f0fdfa', borderWidth: 1, borderColor: '#ccfbf1', borderRadius: 4 }}>
                 <Text style={{ fontSize: 9.5, fontWeight: 'bold', color: '#0f766e', marginBottom: 2 }}>
-                  Category Breakdown (Pending):
+                  Enquiry Type Breakdown (Pending):
                 </Text>
                 <Text style={{ fontSize: 8.5, color: '#115e59' }}>
                   {Object.entries(followUpCategoryBreakdown)

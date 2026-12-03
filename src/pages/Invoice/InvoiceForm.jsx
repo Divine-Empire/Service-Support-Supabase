@@ -93,10 +93,13 @@ export default function InvoiceForm({ ticket, masterData, onClose, onSaved, onCa
       ]);
 
       const submittedAt = new Date();
-      // Both are conditional on tickets.enquiry_type — only one (or neither)
-      // ever comes back non-null for a given ticket. See stagePlanning.js's
+      // Both are conditional on tickets.enquiry_type (multi-select, so both can be set).
+      // See stagePlanning.js's
       // 'calibration'/'sparedispatch' rules.
-      const planningCtx = { ticket: selectedTicket, invoiceSubmittedAt: submittedAt };
+      const planningCtx = {
+        ticket: { ...selectedTicket, enquiryType: selectedTicket.enquiryTypes ?? selectedTicket.enquiryType },
+        invoiceSubmittedAt: submittedAt,
+      };
       const calibrationPlanned = await computeStagePlanned("calibration", planningCtx);
       const spareDispatchPlanned = await computeStagePlanned("sparedispatch", planningCtx);
 
@@ -118,9 +121,9 @@ export default function InvoiceForm({ ticket, masterData, onClose, onSaved, onCa
         attachment_spare: attachmentSpareUrl,
         attachment_nabl: attachmentNABLUrl,
         otp: generateSixDigitNumber(),
-        // Readiness stamp for Calibration.jsx — set when tickets.enquiry_type is 'NABL' or 'NON-NABL'.
+        // Readiness stamp for Calibration.jsx — set when tickets.enquiry_type includes 'NABL' or 'NON-NABL'.
         calibration_planned: calibrationPlanned,
-        // Readiness stamp for SpareDispatchDetails.jsx — set when tickets.enquiry_type = 'SPARE' or tickets.service_location = 'Warehouse'.
+        // Readiness stamp for SpareDispatchDetails.jsx — set when tickets.enquiry_type includes 'SPARE' or tickets.service_location = 'Warehouse'.
         spare_dispatch_planned: spareDispatchPlanned,
       });
 

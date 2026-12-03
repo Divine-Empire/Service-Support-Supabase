@@ -54,6 +54,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
     audioUrl: ticket.audioUrl || "",
     rescheduledDateTime: "",
     alternateEngineer: "",
+    rescheduleReason: "",
   }));
 
   const handleInputChange = (field, value) => {
@@ -82,7 +83,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
   const [, setIsUploadingAudio] = useState(false);
   // Holds the picked file only — actual upload happens at submit time in
   // handleSubmit, so cancelling the form or switching the outcome away from
-  // "no" never leaves an orphaned upload behind.
+  // "Not Solved" never leaves an orphaned upload behind.
   const [audioFile, setAudioFile] = useState(null);
 
   const handleAudioFileSelect = (file) => {
@@ -139,7 +140,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
 
 
 
-    if (formData.videoCallServicesSolve === "no" && !formData.serviceType) {
+    if (formData.videoCallServicesSolve === "Not Solved" && !formData.serviceType) {
       toast({ title: "Validation Error", description: "Please Select Service Type", variant: "destructive" });
       setIsSubmitting(false);
       return;
@@ -148,6 +149,11 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
     if (formData.videoCallServicesSolve === "rescheduled") {
       if (!formData.rescheduledDateTime) {
         toast({ title: "Validation Error", description: "Please select Rescheduled Date & Time", variant: "destructive" });
+        setIsSubmitting(false);
+        return;
+      }
+      if (!formData.rescheduleReason) {
+        toast({ title: "Validation Error", description: "Reschedule Reason is required", variant: "destructive" });
         setIsSubmitting(false);
         return;
       }
@@ -167,7 +173,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
         setIsSubmitting(false);
         return;
       }
-    } else if (formData.videoCallServicesSolve === "no") {
+    } else if (formData.videoCallServicesSolve === "Not Solved") {
       const validRows = itemRows.filter(row => row.item.trim() !== "" && row.qty.toString().trim() !== "");
       if (validRows.length === 0) {
         toast({ title: "Validation Error", description: "Please add at least one item and quantity.", variant: "destructive" });
@@ -190,7 +196,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
       ticket_uuid: selectedTicket.ticketUuid,
       enquiry_solved: formData.videoCallServicesSolve,
       regeneration_status:
-        formData.videoCallServicesSolve === "yes"
+        formData.videoCallServicesSolve === "Solved"
           ? "Verified"
           : formData.videoCallServicesSolve === "rescheduled"
           ? "Rescheduled"
@@ -200,11 +206,11 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
 
     // Snapshot of the OTP that was actually verified — the live/regeneratable
     // value stays on tickets.otp.
-    if (formData.videoCallServicesSolve === "yes") {
+    if (formData.videoCallServicesSolve === "Solved") {
       insertPayload.otp_generation = selectedTicket.otp || "";
     }
 
-    if (formData.videoCallServicesSolve === "no") {
+    if (formData.videoCallServicesSolve === "Not Solved") {
       insertPayload.item_qty = itemRows
         .filter((row) => row.item.trim() !== "")
         .map((row) => ({ item: row.item.trim(), qty: row.qty }));
@@ -216,17 +222,18 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
         ? new Date(formData.rescheduledDateTime).toISOString()
         : null;
       insertPayload.alternate_engineer = formData.alternateEngineer || "";
+      insertPayload.reschedule_reason = formData.rescheduleReason || "";
     }
 
     try {
       // Audio only uploads now, at submit time — not when the file was picked.
-      if (formData.videoCallServicesSolve === "no" && audioFile) {
+      if (formData.videoCallServicesSolve === "Not Solved" && audioFile) {
         const uploadResult = await uploadAudioToDrive(audioFile);
         if (!uploadResult.success) {
           throw new Error(uploadResult.error || "Failed to upload audio");
         }
         insertPayload.audio_link = uploadResult.fileUrl;
-      } else if (formData.videoCallServicesSolve === "no") {
+      } else if (formData.videoCallServicesSolve === "Not Solved") {
         insertPayload.audio_link = formData.audioUrl || "";
       }
 
@@ -528,8 +535,8 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                       value={formData.videoCallServicesSolve || ""}
                       onValueChange={(value) => {
                         handleInputChange("videoCallServicesSolve", value);
-                        setIsVideoCallSolved(value === "yes");
-                        if (value === "yes") {
+                        setIsVideoCallSolved(value === "Solved");
+                        if (value === "Solved") {
                           handleInputChange("audioUrl", "");
                         }
                       }}
@@ -541,11 +548,11 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                         <SelectValue placeholder="Select option" />
                       </SelectTrigger>
                       <SelectContent className="bg-white rounded-lg border-border shadow-lg">
-                        <SelectItem value="yes" className="hover:bg-gray-50">
-                          Yes
+                        <SelectItem value="Solved" className="hover:bg-gray-50">
+                          Solved
                         </SelectItem>
-                        <SelectItem value="no" className="hover:bg-gray-50">
-                          No
+                        <SelectItem value="Not Solved" className="hover:bg-gray-50">
+                          Not Solved
                         </SelectItem>
                         <SelectItem value="rescheduled" className="hover:bg-gray-50">
                           Rescheduled
@@ -566,6 +573,26 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                           onChange={(e) => handleInputChange("rescheduledDateTime", e.target.value)}
                           className="border-input rounded-lg"
                         />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="vc-rescheduleReason" className="text-muted-foreground font-medium font-sans">
+                          Reschedule Reason *
+                        </Label>
+                        <Select
+                          value={formData.rescheduleReason || ""}
+                          onValueChange={(value) => handleInputChange("rescheduleReason", value)}
+                        >
+                          <SelectTrigger id="vc-rescheduleReason" className="border-input rounded-lg">
+                            <SelectValue placeholder="Select Reschedule Reason" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white rounded-lg border-border shadow-lg max-h-60 overflow-y-auto">
+                            {(masterData[0]?.["Reschedule Reason"] || []).map((name) => (
+                              <SelectItem key={name} value={name} className="hover:bg-gray-50">
+                                {name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                       <div className="space-y-1">
                         <Label htmlFor="vc-altEngineer" className="text-muted-foreground font-medium font-sans">
@@ -590,7 +617,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                     </>
                   )}
 
-                  {formData.videoCallServicesSolve === "no" && (
+                  {formData.videoCallServicesSolve === "Not Solved" && (
                     <div className="space-y-1 md:col-span-2">
                       <Label htmlFor="vc-audio" className="flex items-center gap-2 text-muted-foreground font-medium font-sans">
                         Audio Recording (max 10MB)
@@ -638,7 +665,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                     </div>
                   )}
 
-                  {formData.videoCallServicesSolve === "no" && (
+                  {formData.videoCallServicesSolve === "Not Solved" && (
                     <div className="space-y-1">
                       <Label htmlFor="vc-serviceType" className="text-muted-foreground font-medium font-sans">
                         Service Type *
@@ -726,7 +753,7 @@ export default function VideoCallSolutionModal({ ticket, masterData, alternateEn
                     </>
                   )}
 
-                  {!isVideoCallSolved && formData.videoCallServicesSolve === "no" && (
+                  {!isVideoCallSolved && formData.videoCallServicesSolve === "Not Solved" && (
                     <div className="space-y-4 md:col-span-2 border-t border-border pt-4 mt-2">
                       <ItemQtyGrid
                         handleAddItemRow={handleAddItemRow}

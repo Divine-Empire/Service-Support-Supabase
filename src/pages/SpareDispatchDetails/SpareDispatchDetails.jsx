@@ -15,6 +15,7 @@ import { ListToolbar, ListTable, StatusBadge } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
@@ -72,7 +73,7 @@ export default function SpareDispatchDetails() {
     setFetchLoading(true);
     try {
       // Tickets ready for Spare Dispatch Details (invoice.spare_dispatch_planned
-      // set — only true when tickets.enquiry_type = 'SPARE').
+      // set — only true when tickets.enquiry_type includes 'SPARE').
       const { data: invoiceRows, error: invoiceError } = await supabase
         .from("sss_invoice")
         .select("ticket_id, spare_dispatch_planned")
@@ -131,7 +132,7 @@ export default function SpareDispatchDetails() {
           invoiceNoSpare: inv?.invoice_no_spare || inv?.invoice_no_service || inv?.invoice_no_nabl || "",
           // Which condition put this ticket in Spare Dispatch: Pending (Spare) =
           // enquiry_type 'SPARE', Pending (Warehouse) = service_location 'Warehouse'.
-          isSpare: t.enquiry_type === "SPARE",
+          isSpare: enquiryTypeList(t.enquiry_type).includes("SPARE"),
           isWarehouse: String(t.service_location || "").trim().toLowerCase() === "warehouse",
           attachmentSpare: inv?.attachment_spare || inv?.attachment_service || inv?.attachment_nabl || "",
         };

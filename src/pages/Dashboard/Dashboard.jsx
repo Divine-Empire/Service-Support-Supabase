@@ -14,6 +14,7 @@ import {
 } from "../../components/ui/table";
 import toast from "react-hot-toast";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeList } from "../../lib/enquiryType";
 
 // The 5 stages this dashboard has always covered (1:1 with the legacy
 // sheet-based version — NOT every migrated stage; see project memory for
@@ -119,7 +120,7 @@ export default function Dashboard() {
     try {
       const { data: ticketsRaw, error: ticketsError } = await supabase
         .from("sss_tickets")
-        .select("ticket_id, cre_name, engineer_assign, category, company_name, site_address, warranty_check_planned, created_at");
+        .select("ticket_id, cre_name, engineer_assign, enquiry_type, company_name, site_address, warranty_check_planned, created_at");
       if (ticketsError) throw ticketsError;
 
       const tickets = ticketsRaw || [];
@@ -199,6 +200,8 @@ export default function Dashboard() {
       let zeroValueQuotations = 0;
 
       tickets.forEach((t) => {
+        const enquiryTypes = enquiryTypeList(t.enquiry_type);
+        const enquiryText = enquiryTypes.join(", ") || "-";
         const wc = warrantyByTicket.get(t.ticket_id);
 
         // Video Call Solution — gated by warranty_check.video_call_planned.
@@ -234,17 +237,19 @@ export default function Dashboard() {
           const isOverdue = new Date(q.follow_up_planned) < now;
           if (isOverdue) overdueCounts["Follow-Up"]++;
 
-          const cat = t.category || "Uncategorized";
-          if (!followUpCategories[cat]) followUpCategories[cat] = { pending: 0, overdue: 0 };
-          followUpCategories[cat].pending++;
-          if (isOverdue) followUpCategories[cat].overdue++;
+          // A ticket with several enquiry types is counted under each of them.
+          (enquiryTypes.length ? enquiryTypes : ["Unspecified"]).forEach((cat) => {
+            if (!followUpCategories[cat]) followUpCategories[cat] = { pending: 0, overdue: 0 };
+            followUpCategories[cat].pending++;
+            if (isOverdue) followUpCategories[cat].overdue++;
+          });
 
           const latestFu = latestFollowUpByTicket.get(t.ticket_id);
           fuDetailRows.push({
             stage: "Follow-Up",
             date: formatDate(q.follow_up_planned || t.created_at),
             companyName: t.company_name || "-",
-            category: t.category || "-",
+            category: enquiryText,
             siteAddress: t.site_address || "-",
             followUpStage: latestFu?.stage || "-",
             basicAmount: q.basic_amount ?? "-",
@@ -264,7 +269,7 @@ export default function Dashboard() {
             date: formatDate(latestFu.site_visit_planned || t.created_at),
             companyName: t.company_name || "-",
             siteAddress: t.site_address || "-",
-            category: t.category || "-",
+            category: enquiryText,
           });
         }
 

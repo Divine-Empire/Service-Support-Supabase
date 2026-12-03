@@ -4,6 +4,7 @@ import { useClientList } from "../../hooks/useClientList";
 import useAuth from "../../hooks/useAuth";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchEquipmentOptions, formatEquipments } from "../../lib/supabase/equipment";
 import { fetchTicketEngineers } from "../../lib/supabase/engineers";
 import { COLUMNS } from "./columns";
@@ -116,10 +117,10 @@ export default function TADA() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           CREName: t.cre_name || "",
           engineerAssign: sv?.engineer_assign || t.engineer_assign || "",
           svEngineer: engineersByTicket.get(t.ticket_id)?.siteVisit || "",
@@ -204,7 +205,7 @@ export default function TADA() {
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.svEngineer },
-      { key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "transportation", label: "Transportation", allLabel: "All Transportation", get: (r) => r.transportation, tabs: ["pending"] },
     ],
     columns: COLUMNS,

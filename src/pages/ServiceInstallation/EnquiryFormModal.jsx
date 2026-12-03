@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "../../components/ui/select";
 import { Modal } from "../../components/ui/modal";
+import { MultiSelect } from "../../components/ui/multi-select";
+import { enquiryTypeText } from "../../lib/enquiryType";
 import { Textarea } from "../../components/ui/textarea";
 import { Loader2Icon, ClipboardList } from "lucide-react";
 import { useToast } from "../../hooks/use-toast";
@@ -52,14 +54,12 @@ const buildInitial = (item, mode, masterData) => {
     siteAddress: "",
     gstNo: info?.gstNo || "",
     machineName: "",
-    category: "",
-    enquiryType: "",
+    enquiryType: [],
     mentionIssue: "",
     serviceLocation: "On-Site",
     challanCopy: "",
     machinePhoto: "",
     videoCall: "No",
-    newCategory: "",
     videoCallTime: "",
     engineerAssign: "",
   };
@@ -73,10 +73,7 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newEnquiryData, setNewEnquiryData] = useState(() => buildInitial(item, mode, masterData));
   const [newFormSelectedMachines, setNewFormSelectedMachines] = useState([]);
-  const [newFormSelectedCategories, setNewFormSelectedCategories] = useState([]);
-  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showMachineDropdown, setShowMachineDropdown] = useState(false);
-  const [categorySearchQuery, setCategorySearchQuery] = useState("");
   const [machineSearchQuery, setMachineSearchQuery] = useState("");
   const [uploadingFiles, setUploadingFiles] = useState({
     challanCopy: false,
@@ -104,7 +101,6 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
     const handleClickOutside = (event) => {
       if (!event.target.closest('.dropdown-container')) {
         setShowMachineDropdown(false);
-        setShowCategoryDropdown(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -171,7 +167,7 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
       toast({ title: "Validation Error", description: "Company Name is required for existing clients", variant: "destructive" });
       return;
     }
-    if (!newEnquiryData.enquiryType) {
+    if (newEnquiryData.enquiryType.length === 0) {
       toast({ title: "Validation Error", description: "Enquiry Type is required", variant: "destructive" });
       return;
     }
@@ -215,14 +211,12 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
         site_address: newEnquiryData.siteAddress || "",
         gst_no: newEnquiryData.gstNo || "",
         machine_name: newFormSelectedMachines.join(", "),
-        category: newEnquiryData.category || "",
         mention_issue: newEnquiryData.mentionIssue || "",
-        enquiry_type: newEnquiryData.enquiryType || "",
+        enquiry_type: newEnquiryData.enquiryType,
         service_location: newEnquiryData.serviceLocation || "",
         challan_copy: newEnquiryData.serviceLocation?.trim() === "Warehouse" ? (newEnquiryData.challanCopy || "") : "",
         machine_photo: newEnquiryData.serviceLocation?.trim() === "Warehouse" ? (newEnquiryData.machinePhoto || "") : "",
         video_call: newEnquiryData.videoCall || "",
-        sub_category: newFormSelectedCategories.join(", "),
         video_call_time: newEnquiryData.videoCallTime || "",
         engineer_assign: newEnquiryData.engineerAssign || "",
         otp: videoCallOtp,
@@ -246,7 +240,7 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
 
       // Fire-and-forget: a WhatsApp failure must not undo the saved ticket. With Video-Call = "Yes"
       // the video-call notification sends the "registered" message too, in order.
-      const subCategory = newFormSelectedCategories.join(", ");
+      const enquiryTypeLabel = enquiryTypeText(newEnquiryData.enquiryType);
       const companyLabel = newEnquiryData.companyName || newEnquiryData.clientName;
       if (newEnquiryData.videoCall !== "Yes") {
         sendServiceRequestRegisteredNotification({
@@ -254,7 +248,7 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
           clientName: newEnquiryData.clientName,
           companyName: companyLabel,
           ticketId: inserted.ticket_id,
-          category: subCategory,
+          category: enquiryTypeLabel,
           issue: newEnquiryData.mentionIssue,
         }).then(({ success, error: waError }) => {
           if (!success) {
@@ -270,7 +264,7 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
           clientPhoneNumber: newEnquiryData.phoneNumber,
           clientName: newEnquiryData.clientName,
           companyName: companyLabel,
-          category: subCategory,
+          category: enquiryTypeLabel,
           ticketId: inserted.ticket_id,
           issue: newEnquiryData.mentionIssue,
           engineerName: newEnquiryData.engineerAssign,
@@ -496,144 +490,13 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
                 </div>
 
                 <div className="space-y-1">
-                  <Label htmlFor="enq-enquiryType" className="text-sm">Category *</Label>
-                  <Select
-                    onValueChange={(value) => setNewEnquiryData(prev => ({ ...prev, category: value }))}
-                    value={newEnquiryData.category}
-                  >
-                    <SelectTrigger id="enq-enquiryType">
-                      <SelectValue placeholder="Select Category" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
-                      {[...new Set(masterData[0]?.["Category"] || [])]
-                        .filter(Boolean)
-                        .map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
                   <Label htmlFor="enq-enquiryTypeNew" className="text-sm">Enquiry Type *</Label>
-                  <Select
-                    onValueChange={(value) => setNewEnquiryData(prev => ({ ...prev, enquiryType: value }))}
+                  <MultiSelect
+                    options={[...new Set(masterData[0]?.["Enquiry Type"] || [])].filter(Boolean)}
                     value={newEnquiryData.enquiryType}
-                  >
-                    <SelectTrigger id="enq-enquiryTypeNew">
-                      <SelectValue placeholder="Select Enquiry Type" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
-                      {[...new Set(masterData[0]?.["Enquiry Type"] || [])]
-                        .filter(Boolean)
-                        .map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1 relative dropdown-container">
-                  <Label htmlFor="enq-category" className="text-sm">Sub-Category *</Label>
-                  <div className="relative">
-                    <button id="enq-category"
-                      type="button"
-                      onClick={() => {
-                        setShowCategoryDropdown(!showCategoryDropdown);
-                        setShowMachineDropdown(false);
-                      }}
-                      className="flex h-10 w-full items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <span className="text-gray-500">
-                        {newFormSelectedCategories.length > 0
-                          ? `${newFormSelectedCategories.length} selected`
-                          : "Select category(ies)"}
-                      </span>
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4 opacity-50"
-                      >
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
-                    </button>
-
-                    {showCategoryDropdown && (
-                      <div className="absolute left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto rounded-md border border-gray-200 bg-white p-1 shadow-lg">
-                        <div className="px-2 py-1 sticky top-0 bg-white z-10">
-                          <Input
-                            placeholder="Search sub-category..."
-                            value={categorySearchQuery}
-                            onChange={(e) => setCategorySearchQuery(e.target.value)}
-                            className="h-8 text-xs border-gray-200"
-                          />
-                        </div>
-                        <div className="mt-1">
-                          {[...new Set(masterData[0]?.["Sub-Category"] || [])]
-                            .filter(Boolean)
-                            .filter(option =>
-                              option.toLowerCase().includes(categorySearchQuery.toLowerCase())
-                            )
-                            .map((option) => (
-                              <button
-                                key={option}
-                                type="button"
-                                disabled={newFormSelectedCategories.includes(option)}
-                                onClick={() => {
-                                  if (!newFormSelectedCategories.includes(option)) {
-                                    setNewFormSelectedCategories(prev => [...prev, option]);
-                                  }
-                                  setCategorySearchQuery("");
-                                  setShowCategoryDropdown(false);
-                                }}
-                                className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-left"
-                              >
-                                {option}
-                              </button>
-                            ))}
-                          {[...new Set(masterData[0]?.["Sub-Category"] || [])]
-                            .filter(Boolean)
-                            .filter(option =>
-                              option.toLowerCase().includes(categorySearchQuery.toLowerCase())
-                            ).length === 0 && (
-                            <p className="text-xs text-gray-500 text-center py-2">No category found</p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  {newFormSelectedCategories.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {newFormSelectedCategories.map((cat) => (
-                        <div
-                          key={cat}
-                          className="bg-brand-50 border border-brand-100 text-brand-800 text-xs px-2 py-1 rounded flex items-center"
-                        >
-                          {cat}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewFormSelectedCategories(prev => prev.filter(c => c !== cat));
-                            }}
-                            className="ml-1 text-brand-600 hover:text-brand-800 font-bold"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                    onChange={(value) => setNewEnquiryData((prev) => ({ ...prev, enquiryType: value }))}
+                    placeholder="Select Enquiry Type(s)"
+                  />
                 </div>
               </div>
 
@@ -800,7 +663,6 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
                     type="button"
                     onClick={() => {
                       setShowMachineDropdown(!showMachineDropdown);
-                      setShowCategoryDropdown(false);
                     }}
                     className="flex h-10 w-full items-center justify-between rounded-md border border-gray-200 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >

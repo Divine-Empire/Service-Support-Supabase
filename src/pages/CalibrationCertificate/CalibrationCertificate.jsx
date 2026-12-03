@@ -9,6 +9,7 @@ import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { formatDate, formatDateTime, formatDelayLabel, delayTone } from "../../lib/format";
 
 const linkCell = (url) =>
@@ -128,7 +129,8 @@ export default function CalibrationCertificate() {
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
           CREName: t.cre_name || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           quotationNo: q?.quotation_no || "",
           quotationPdfLink: q?.quotation_pdf_link || "",
           certificatePlanned: plannedByTicket.get(t.ticket_id) || "",
@@ -180,7 +182,7 @@ export default function CalibrationCertificate() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "invoiceNo"],
     filters: [
-      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType },
+      { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
     ],
     columns: COLUMNS,
   });

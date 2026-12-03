@@ -7,6 +7,7 @@ import { ListToolbar, ListTable } from "../../components/shared";
 import FilterDialog, { FilterSection } from "../../components/shared/FilterDialog";
 import { useClientList } from "../../hooks/useClientList";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { COLUMNS } from "./columns";
 import InvoiceForm from "./InvoiceForm";
@@ -117,7 +118,9 @@ export default function Invoice() {
           CREName: t.cre_name || "",
           // Drives whether this ticket gets calibration_planned/spare_dispatch_planned
           // at submit time — see stagePlanning.js's 'calibration'/'sparedispatch' rules.
-          enquiryType: t.enquiry_type || "",
+          // enquiryTypes (array) decides calibration_planned / spare_dispatch_planned at submit time.
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           // Also drives spare_dispatch_planned (service_location = 'Warehouse').
           serviceLocation: t.service_location || "",
           quotationNo: q?.quotation_no || "",
@@ -219,7 +222,7 @@ export default function Invoice() {
   // History-only filters (invoice date range, enquiry type) narrow the data before the list
   // hook sees it, so tab counts, search and paging all follow them.
   const historyEnquiryTypeOptions = [
-    ...new Set(historyData.map((i) => i.enquiryType).filter(Boolean)),
+    ...new Set(historyData.flatMap((i) => i.enquiryTypes || [])),
   ].sort((a, b) => a.localeCompare(b));
 
   const filteredHistory = useMemo(
@@ -228,7 +231,7 @@ export default function Invoice() {
         const d = String(item.invoiceDate || "").slice(0, 10);
         if (invoiceDateFrom && (!d || d < invoiceDateFrom)) return false;
         if (invoiceDateTo && (!d || d > invoiceDateTo)) return false;
-        if (enquiryTypeFilter.length > 0 && !enquiryTypeFilter.includes(item.enquiryType)) return false;
+        if (enquiryTypeFilter.length > 0 && !enquiryTypeFilter.some((t) => (item.enquiryTypes || []).includes(t))) return false;
         return true;
       }),
     [historyData, invoiceDateFrom, invoiceDateTo, enquiryTypeFilter]

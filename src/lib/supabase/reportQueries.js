@@ -11,23 +11,31 @@
 //  - `.in()` lists are capped at 100 ids per request (URL length),
 //  - each Report tab only queries when it is opened.
 
+import { enquiryTypeList } from "../enquiryType";
+
 const PAGE = 1000;
 const IN_CHUNK = 100;
 
-export const CATS = ["SPARE", "SERVICE", "NABL", "NON NABL", "OTHER"];
+// Report columns, one per enquiry type. sss_tickets.enquiry_type is a text[]; a ticket with several
+// types is counted in each of its columns (TOTAL counts it once).
+export const CATS = ["SPARE", "SERVICE", "NABL", "NON NABL"];
 
-// tickets.category holds compound, admin-editable strings. Same bucketing
-// rules the Dashboard's weekly report always used: an exact SPARE/SERVICE
-// wins; anything with NABL in it is NABL / NON NABL; the rest (e.g. "SPARE
-// AND SERVICE") falls into OTHER.
-export function normalizeCategory(catRaw) {
-  if (!catRaw) return "OTHER";
-  const c = String(catRaw).trim().toUpperCase().replace(/\s+/g, " ");
-  if (c === "SPARE") return "SPARE";
-  if (c === "SERVICE") return "SERVICE";
-  if (c.includes("NON-NABL") || c.includes("NON NABL") || c.includes("NONNABL")) return "NON NABL";
-  if (c.includes("NABL")) return "NABL";
-  return "OTHER";
+const ENQUIRY_TYPE_TO_CAT = {
+  SPARE: "SPARE",
+  SERVICE: "SERVICE",
+  NABL: "NABL",
+  "NON-NABL": "NON NABL",
+  "NON NABL": "NON NABL",
+};
+
+/** Report columns a ticket belongs to (unique, in CATS order). */
+export function ticketCategories(enquiryType) {
+  const found = new Set(
+    enquiryTypeList(enquiryType)
+      .map((t) => ENQUIRY_TYPE_TO_CAT[String(t).trim().toUpperCase()])
+      .filter(Boolean)
+  );
+  return CATS.filter((c) => found.has(c));
 }
 
 // "YYYY-MM-DD" (local) helpers. Range inputs are local calendar days;
@@ -97,7 +105,7 @@ export async function fetchWeeklyReport(supabase, { from, to }) {
     fetchAll(() =>
       supabase
         .from("sss_tickets")
-        .select("ticket_id, category, call_type, created_at, warranty_check_planned")
+        .select("ticket_id, enquiry_type, call_type, created_at, warranty_check_planned")
         .gte("created_at", windowStart)
         .order("created_at", { ascending: true })
         .order("ticket_id", { ascending: true })
@@ -138,46 +146,52 @@ export async function fetchWeeklyReport(supabase, { from, to }) {
   ]);
 
   // An invoice can belong to a ticket older than windowStart; look up just
-  // those categories instead of loading every ticket.
+  // those enquiry types instead of loading every ticket.
   const known = new Map(tickets.map((t) => [t.ticket_id, t]));
   const missingIds = invoiceRows.map((i) => i.ticket_id).filter((id) => !known.has(id));
-  const extraTickets = await fetchByIds(supabase, "sss_tickets", "ticket_id, category", "ticket_id", missingIds);
-  const categoryByTicket = new Map(tickets.map((t) => [t.ticket_id, t.category]));
-  extraTickets.forEach((t) => categoryByTicket.set(t.ticket_id, t.category));
+  const extraTickets = await fetchByIds(supabase, "sss_tickets", "ticket_id, enquiry_type", "ticket_id", missingIds);
+  const enquiryTypeByTicket = new Map(tickets.map((t) => [t.ticket_id, t.enquiry_type]));
+  extraTickets.forEach((t) => enquiryTypeByTicket.set(t.ticket_id, t.enquiry_type));
 
   const warrantyByTicket = new Map(warrantyRows.map((w) => [w.ticket_id, w]));
   const videoCallTicketIds = new Set(videoCallRows.map((v) => v.ticket_id));
   const quotationByTicket = new Map(quotationRows.map((q) => [q.ticket_id, q]));
   const quotationTicketIds = new Set(quotationRows.map((q) => q.ticket_id));
 
-  const result = {};
+  const emptyBucket = () => ({
+    outgoingEnq: 0,
+    outgoingValue: 0,
+    incomingEnq: 0,
+    incomingValue: 0,
+    tillDatePending: 0,
+    tillDatePendingValue: 0,
+    totalBilling: 0,
+    invoiceValue: 0,
+  });
+  const result = { TOTAL: emptyBucket() };
   CATS.forEach((cat) => {
-    result[cat] = {
-      outgoingEnq: 0,
-      outgoingValue: 0,
-      incomingEnq: 0,
-      incomingValue: 0,
-      tillDatePending: 0,
-      tillDatePendingValue: 0,
-      totalBilling: 0,
-      invoiceValue: 0,
-    };
+    result[cat] = emptyBucket();
   });
 
   tickets.forEach((t) => {
     const ts = t.created_at ? new Date(t.created_at) : null;
     if (!ts) return;
-    const bucket = result[normalizeCategory(t.category)];
+    // A ticket is added to each of its enquiry-type columns, and once to TOTAL.
+    const buckets = [...ticketCategories(t.enquiry_type).map((c) => result[c]), result.TOTAL];
     const basicValue = Number(quotationByTicket.get(t.ticket_id)?.basic_amount) || 0;
 
     if (ts >= start && ts <= end) {
       if (t.call_type === "Outgoing") {
-        bucket.outgoingEnq++;
-        bucket.outgoingValue += basicValue;
+        buckets.forEach((b) => {
+          b.outgoingEnq++;
+          b.outgoingValue += basicValue;
+        });
       }
       if (t.call_type === "Incoming") {
-        bucket.incomingEnq++;
-        bucket.incomingValue += basicValue;
+        buckets.forEach((b) => {
+          b.incomingEnq++;
+          b.incomingValue += basicValue;
+        });
       }
     }
 
@@ -189,19 +203,32 @@ export async function fetchWeeklyReport(supabase, { from, to }) {
       const pendingVC = !!wc?.video_call_planned && !videoCallTicketIds.has(t.ticket_id);
       const pendingQuo = !!wc?.quotation_planned && !quotationTicketIds.has(t.ticket_id);
       if (pendingWC || pendingVC || pendingQuo) {
-        bucket.tillDatePending++;
-        bucket.tillDatePendingValue += basicValue;
+        buckets.forEach((b) => {
+          b.tillDatePending++;
+          b.tillDatePendingValue += basicValue;
+        });
       }
     }
   });
 
   invoiceRows.forEach((inv) => {
-    const category = normalizeCategory(categoryByTicket.get(inv.ticket_id));
-    const bucket = result[category];
-    bucket.totalBilling++;
-    if (category === "SPARE") bucket.invoiceValue += Number(inv.spare_amount_basic) || 0;
-    else if (category === "SERVICE") bucket.invoiceValue += Number(inv.service_amount_basic) || 0;
-    else if (category === "NABL") bucket.invoiceValue += Number(inv.invoice_amount_nabl_basic) || 0;
+    const cats = ticketCategories(enquiryTypeByTicket.get(inv.ticket_id));
+    const spare = Number(inv.spare_amount_basic) || 0;
+    const service = Number(inv.service_amount_basic) || 0;
+    const nabl = Number(inv.invoice_amount_nabl_basic) || 0;
+
+    result.TOTAL.totalBilling++;
+    // TOTAL invoice value only covers the types with a dedicated amount column (SPARE/SERVICE/NABL), once per invoice.
+    result.TOTAL.invoiceValue +=
+      (cats.includes("SPARE") ? spare : 0) + (cats.includes("SERVICE") ? service : 0) + (cats.includes("NABL") ? nabl : 0);
+
+    cats.forEach((cat) => {
+      const bucket = result[cat];
+      bucket.totalBilling++;
+      if (cat === "SPARE") bucket.invoiceValue += spare;
+      else if (cat === "SERVICE") bucket.invoiceValue += service;
+      else if (cat === "NABL") bucket.invoiceValue += nabl;
+    });
   });
 
   return { result, start, end };

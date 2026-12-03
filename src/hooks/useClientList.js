@@ -14,7 +14,7 @@ import { useSessionState } from "./useSessionState";
 //     tabLabels: { pending: "Pending", history: "History" },
 //     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],  // or (row) => string
 //     filters: [{ key: "priority", label: "Priority", allLabel: "All Priorities",
-//                 get: (row) => row.priority, tabs: ["history"] }],
+//                 get: (row) => row.priority, tabs: ["history"] }],   // + optional getAll: (row) => string[]
 //     columns: [{ key, label, defaultVisible, fixed, tabs, cell(row, {tab}), text(row), strong }],
 //     sort: "reverse",                        // rows arrive oldest-first; show newest first
 //   })
@@ -23,6 +23,10 @@ import { useSessionState } from "./useSessionState";
 export { PAGE_SIZES } from "./useStageList";
 
 const norm = (v) => String(v ?? "").toLowerCase();
+
+// A filter may set `getAll: (row) => string[]` for multi-valued fields (e.g. enquiry types): a row
+// matches when ANY of its values equals the selected value (or is among the selected ones).
+const rowValues = (f, row) => (f.getAll ? f.getAll(row) || [] : [f.get(row)]).map((x) => String(x ?? ""));
 
 // A filter with `multi: true` holds an array of selected values ([] = no filter); others hold "all" or a value.
 export const emptyFilter = (f) => (f.multi ? [] : "all");
@@ -79,8 +83,8 @@ export function useClientList({
       for (const f of activeFilters) {
         const v = filterValues[f.key];
         if (f.multi) {
-          if (Array.isArray(v) && v.length > 0 && !v.includes(String(f.get(row) ?? ""))) return false;
-        } else if (v && v !== "all" && String(f.get(row) ?? "") !== v) return false;
+          if (Array.isArray(v) && v.length > 0 && !rowValues(f, row).some((x) => v.includes(x))) return false;
+        } else if (v && v !== "all" && !rowValues(f, row).includes(v)) return false;
       }
       return true;
     });
@@ -93,7 +97,7 @@ export function useClientList({
   const filterOptions = Object.fromEntries(
     filterSpec.map((f) => {
       const all = tabIds.flatMap((t) => (!f.tabs || f.tabs.includes(t) ? data[t] || [] : []));
-      return [f.key, Array.from(new Set(all.map((r) => f.get(r)).filter((v) => v !== "" && v != null).map(String))).sort()];
+      return [f.key, Array.from(new Set(all.flatMap((r) => rowValues(f, r)).filter((v) => v !== ""))).sort()];
     })
   );
 

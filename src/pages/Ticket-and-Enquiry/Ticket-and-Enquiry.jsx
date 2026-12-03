@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "../../components/ui/dialog";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { ListToolbar, ListTable } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
 import { formatDate } from "../../lib/format";
@@ -77,14 +78,13 @@ export default function TicketAndEnquiry() {
         gstNo: row.gst_no || "",
         gstAddress: row.gst_address || "",
         machineName: row.machine_name || "",
-        enquiryType: row.enquiry_type || "",
-        category: row.category || "",
+        enquiryType: enquiryTypeText(row.enquiry_type),
+        enquiryTypes: enquiryTypeList(row.enquiry_type),
         mentionIssue: row.mention_issue || "",
         serviceLocation: row.service_location || "",
         challanCopy: row.challan_copy || "",
         machinePhoto: row.machine_photo || "",
         videoCall: row.video_call || "",
-        subCategory: row.sub_category || "",
         videoCallTime: row.video_call_time || "",
         sitePersonName: row.site_person_name || "",
         sitePersonNumber: row.site_person_number || "",
@@ -135,7 +135,7 @@ export default function TicketAndEnquiry() {
   );
 
   // Date range narrows the rows before the list hook (same semantics as before);
-  // search and category go through the hook.
+  // search and filters go through the hook.
   const dateFilteredData = useMemo(
     () =>
       editableData.filter((item) => {
@@ -188,7 +188,7 @@ export default function TicketAndEnquiry() {
     error: loadError,
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
-    filters: [{ key: "category", label: "Category", allLabel: "All Categories", get: (r) => r.category }],
+    filters: [{ key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes }],
     columns: COLUMNS,
     sort: delaySortFn,
   });

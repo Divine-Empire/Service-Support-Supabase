@@ -10,6 +10,7 @@ import { supabase } from "../../lib/supabase/client";
 import { sendTadaApprovalEmail } from "../../lib/notifications/email";
 import { fetchEquipmentOptions, fetchEquipmentConflicts } from "../../lib/supabase/equipment";
 import EquipmentSelect from "./EquipmentSelect";
+import { enquiryTypeList } from "../../lib/enquiryType";
 
 const formatInputDate = (dateStr) => {
   if (!dateStr) return "";
@@ -88,7 +89,9 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
   ));
 
   // Equipments Needed applies only to NABL / NON-NABL tickets.
-  const needsEquipments = ["NABL", "NON-NABL", "NON NABL"].includes(String(ticket.enquiryType || "").trim().toUpperCase());
+  const needsEquipments = enquiryTypeList(ticket.enquiryTypes ?? ticket.enquiryType).some((t) =>
+    ["NABL", "NON-NABL", "NON NABL"].includes(t.trim().toUpperCase())
+  );
   const [equipmentOptions, setEquipmentOptions] = useState([]);
   const [equipmentConflicts, setEquipmentConflicts] = useState([]);
 

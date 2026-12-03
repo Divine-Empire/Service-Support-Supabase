@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { useToast } from "../../hooks/use-toast";
 import { Loader2Icon, Download } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
+import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { exportCsv } from "../../lib/exportCsv";
 import { ColumnSelector } from "../../components/shared/ColumnSelector";
@@ -41,7 +42,7 @@ export default function FollowUp() {
   const [editHistoryRow, setEditHistoryRow] = useState(null);
   const [followUpData, setFollowUpData] = useState([]);
   const [searchItem, setSearchItem] = useSessionState("followup", "pageSearch", "");
-  const [categoryFilter, setCategoryFilter] = useSessionState("followup", "category", [], Array.isArray);
+  const [enquiryTypeFilter, setEnquiryTypeFilter] = useSessionState("followup", "enquiryType", [], Array.isArray);
   // "Last Updated By" filters are per tab (Pending / History each list their own names).
   const [pendingUpdatedBy, setPendingUpdatedBy] = useSessionState("followup", "pendingUpdatedBy", [], Array.isArray);
   const [historyUpdatedBy, setHistoryUpdatedBy] = useSessionState("followup", "historyUpdatedBy", [], Array.isArray);
@@ -58,15 +59,11 @@ export default function FollowUp() {
   const [isReleasingHold, setIsReleasingHold] = useState(false);
   const [masterData, setMasterData] = useState({});
 
-  const uniqueCategories = useMemo(() => {
-    const categories = new Set();
-    pendingData.forEach((item) => {
-      if (item.category) categories.add(String(item.category).trim());
-    });
-    historyData.forEach((item) => {
-      if (item.category) categories.add(String(item.category).trim());
-    });
-    return Array.from(categories).sort((a, b) => a.localeCompare(b));
+  const uniqueEnquiryTypes = useMemo(() => {
+    const types = new Set();
+    pendingData.forEach((item) => (item.enquiryTypes || []).forEach((t) => types.add(t)));
+    historyData.forEach((item) => (item.enquiryTypes || []).forEach((t) => types.add(t)));
+    return Array.from(types).sort((a, b) => a.localeCompare(b));
   }, [pendingData, historyData]);
 
   const [ticketsMap, setTicketsMap] = useState({});
@@ -167,7 +164,8 @@ export default function FollowUp() {
           ticketUuid: t.uuid,
           timeStemp: t.created_at || "",
           sourceOfEnquiry: t.source_of_enquiry || "",
-          enquiryType: t.enquiry_type || "",
+          enquiryType: enquiryTypeText(t.enquiry_type),
+          enquiryTypes: enquiryTypeList(t.enquiry_type),
           callType: t.call_type || "",
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
@@ -177,7 +175,6 @@ export default function FollowUp() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           machineName: t.machine_name || "",
-          category: t.category || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
           CREName: t.cre_name || "",
@@ -335,14 +332,14 @@ export default function FollowUp() {
         String(item.phoneNumber || "").toLowerCase().includes(q) ||
         String(item.quotationNo || "").toLowerCase().includes(q);
 
-      const matchesCategory =
-        categoryFilter.length === 0 ||
-        categoryFilter.some((c) => String(item.category || "").trim() === c.trim());
+      const matchesEnquiryType =
+        enquiryTypeFilter.length === 0 ||
+        enquiryTypeFilter.some((c) => (item.enquiryTypes || []).includes(c));
 
       const matchesUpdatedBy =
         pendingUpdatedBy.length === 0 || pendingUpdatedBy.includes(String(item.lastUpdatedBy ?? item.last_updated_by ?? "").trim());
 
-      return matchesSearch && matchesCategory && matchesUpdatedBy;
+      return matchesSearch && matchesEnquiryType && matchesUpdatedBy;
     })
     .reverse();
 
@@ -356,11 +353,11 @@ export default function FollowUp() {
         String(item.phoneNumber || "").toLowerCase().includes(q) ||
         String(item.quotationNo || "").toLowerCase().includes(q);
 
-      const matchesCategory =
-        categoryFilter.length === 0 ||
-        categoryFilter.some((c) => String(item.category || "").trim() === c.trim());
+      const matchesEnquiryType =
+        enquiryTypeFilter.length === 0 ||
+        enquiryTypeFilter.some((c) => (item.enquiryTypes || []).includes(c));
 
-      return matchesSearch && matchesCategory;
+      return matchesSearch && matchesEnquiryType;
     })
     .reverse();
 
@@ -390,6 +387,7 @@ export default function FollowUp() {
       "client-attachment": item.client_attachment_url || "",
       sourceOfEnquiry: ticketDetails.sourceOfEnquiry || "",
       enquiryType: ticketDetails.enquiryType || "",
+      enquiryTypes: ticketDetails.enquiryTypes || [],
       callType: ticketDetails.callType || "",
       enquiryReceiverName: ticketDetails.enquiryReceiverName || "",
       clientType: ticketDetails.clientType || "",
@@ -399,7 +397,6 @@ export default function FollowUp() {
       siteAddress: ticketDetails.siteAddress || "",
       gstNo: ticketDetails.gstNo || "",
       machineName: ticketDetails.machineName || "",
-      category: ticketDetails.category || "",
       mentionIssue: ticketDetails.mentionIssue || "",
       serviceLocation: ticketDetails.serviceLocation || "",
 
@@ -421,14 +418,14 @@ export default function FollowUp() {
         String(item.phoneNumber || "").toLowerCase().includes(q) ||
         String(item.quotationNo || "").toLowerCase().includes(q);
 
-      const matchesCategory =
-        categoryFilter.length === 0 ||
-        categoryFilter.some((c) => String(item.category || "").trim() === c.trim());
+      const matchesEnquiryType =
+        enquiryTypeFilter.length === 0 ||
+        enquiryTypeFilter.some((c) => (item.enquiryTypes || []).includes(c));
 
       const matchesUpdatedBy =
         historyUpdatedBy.length === 0 || historyUpdatedBy.includes(String(item.lastUpdatedBy ?? item.last_updated_by ?? "").trim());
 
-      return matchesSearch && matchesCategory && matchesUpdatedBy;
+      return matchesSearch && matchesEnquiryType && matchesUpdatedBy;
     })
     .reverse();
 
@@ -481,7 +478,7 @@ export default function FollowUp() {
   const finalFilteredPendingDataa = filterByDateCategory(attachmentFilteredPendingData);
   const finalFilteredHistoryDataa = filterByDateCategory(filteredHistoryData);
 
-  // Rows are already searched / category- / date-chip-filtered above; the list hook only
+  // Rows are already searched / enquiry-type- / date-chip-filtered above; the list hook only
   // owns the tab, paging and visible columns. Tab counts are therefore the filtered counts.
   const columns = FOLLOW_UP_COLUMNS.map((c) =>
     c.key === "hold:select"
@@ -520,7 +517,7 @@ export default function FollowUp() {
   const { setPage } = list;
   useEffect(() => {
     setPage(1);
-  }, [searchItem, categoryFilter, pendingUpdatedBy, historyUpdatedBy, dateFilterTab, lastCallTodayOnly, setPage]);
+  }, [searchItem, enquiryTypeFilter, pendingUpdatedBy, historyUpdatedBy, dateFilterTab, lastCallTodayOnly, setPage]);
 
 
 
@@ -550,11 +547,11 @@ export default function FollowUp() {
   const activeFilterCount =
     (activeTab === "pending" && pendingUpdatedBy.length > 0 ? 1 : 0) +
     (activeTab === "history" && historyUpdatedBy.length > 0 ? 1 : 0) +
-    (categoryFilter.length > 0 ? 1 : 0) +
+    (enquiryTypeFilter.length > 0 ? 1 : 0) +
     (dateChipsApply && dateFilterTab ? 1 : 0) +
     (dateChipsApply && lastCallTodayOnly ? 1 : 0);
   const clearAllFilters = () => {
-    setCategoryFilter([]);
+    setEnquiryTypeFilter([]);
     setPendingUpdatedBy([]);
     setHistoryUpdatedBy([]);
     setDateFilterTab("");
@@ -630,12 +627,12 @@ export default function FollowUp() {
           </FilterSection>
         )}
 
-        <FilterSection title="Category">
+        <FilterSection title="Enquiry Type">
           <MultiSelect
-            options={uniqueCategories}
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            placeholder="All Categories"
+            options={uniqueEnquiryTypes}
+            value={enquiryTypeFilter}
+            onChange={setEnquiryTypeFilter}
+            placeholder="All Enquiry Types"
           />
         </FilterSection>
 
