@@ -37,8 +37,8 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
       engineerAssign: ticket.engineerAssign || "",
       siteName: ticket.siteAddress || ticket.siteName || "",
       dateOfVisit: "",
-      transportation: "",
       travelTime: "",
+      travelEndTime: "",
   }));
 
   const handleInputChange = (field, value) => {
@@ -53,6 +53,16 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
       return;
     }
 
+    // TimePicker12 isn't a native input, so it can't carry a `required` attribute.
+    if (!formData.travelTime || !formData.travelEndTime) {
+      toast({ title: "Validation Error", description: "Please select the Travel Duration (From and To time)", variant: "destructive" });
+      return;
+    }
+    if (formData.travelEndTime <= formData.travelTime) {
+      toast({ title: "Validation Error", description: "Travel Duration: the To time must be after the From time", variant: "destructive" });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -62,12 +72,9 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
         engineer_assign: formData.engineerAssign,
         date_of_visit: formData.dateOfVisit || null,
         travel_time: formData.travelTime || null,
-        transportation: formData.transportation || null,
-        // Personal vehicle needs no TADA: skip TADA + TADA Approval and go straight to Site Visit OTP.
-        // Every other mode goes to TADA as before.
-        ...(formData.transportation === "By Personal Vehicle"
-          ? { tada_planned: null, site_visit_otp_planned: new Date().toISOString() }
-          : { tada_planned: new Date().toISOString() }),
+        travel_end_time: formData.travelEndTime || null,
+        // Transportation is chosen on the TADA form (a Personal Vehicle skips the approval there).
+        tada_planned: new Date().toISOString(),
       });
 
       if (error) throw error;
@@ -232,7 +239,7 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
               </div>
 
               <div>
-                <Label htmlFor="svp-siteName">Site Name</Label>
+                <Label htmlFor="svp-siteName">Site Address</Label>
                 <Input id="svp-siteName" value={formData.siteName || ""} disabled className="bg-muted" />
               </div>
 
@@ -252,7 +259,7 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
               </div>
 
               <div>
-                <Label id="svp-travelTime-label">Travel-Time (AM/PM) *</Label>
+                <Label id="svp-travelTime-label">Travel Duration (From) *</Label>
                 <div role="group" aria-labelledby="svp-travelTime-label">
                   <TimePicker12
                     value={formData.travelTime || ""}
@@ -262,26 +269,13 @@ export default function SiteVisitPlanForm({ ticket, masterData, onClose, onSaved
               </div>
 
               <div>
-                <Label htmlFor="svp-transportation">Transportation *</Label>
-                <Select
-                  value={formData.transportation || undefined}
-                  onValueChange={(value) =>
-                    handleInputChange("transportation", value)
-                  }
-                >
-                  <SelectTrigger id="svp-transportation" data-testid="select-transportation">
-                    <SelectValue placeholder="Select transportation" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-md border border-border bg-white shadow-lg">
-                    {["By Bus", "By Train", "By Air", "By Personal Vehicle"].map(
-                      (item) => (
-                        <SelectItem key={item} value={item}>
-                          {item}
-                        </SelectItem>
-                      )
-                    )}
-                  </SelectContent>
-                </Select>
+                <Label id="svp-travelEndTime-label">Travel Duration (To) *</Label>
+                <div role="group" aria-labelledby="svp-travelEndTime-label">
+                  <TimePicker12
+                    value={formData.travelEndTime || ""}
+                    onChange={(val) => handleInputChange("travelEndTime", val)}
+                  />
+                </div>
               </div>
 
               <div className="flex gap-3 pt-4 md:col-span-2">

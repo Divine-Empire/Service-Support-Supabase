@@ -1,16 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Modal } from "../../components/ui/modal";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import TimePicker12 from "../../components/ui/time-picker-12";
 import { Loader2Icon } from "lucide-react";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
 import { sendTadaApprovalEmail } from "../../lib/notifications/email";
-import { fetchEquipmentOptions, fetchEquipmentConflicts } from "../../lib/supabase/equipment";
-import EquipmentSelect from "./EquipmentSelect";
-import { enquiryTypeList } from "../../lib/enquiryType";
+
+const TRANSPORT_OPTIONS = ["By Bus", "By Train", "By Air", "By Personal Vehicle"];
+// A personal vehicle needs no advance: it skips the amount / approval and goes straight to Site Visit OTP.
+const PERSONAL_VEHICLE = "By Personal Vehicle";
 
 const formatInputDate = (dateStr) => {
   if (!dateStr) return "";
@@ -69,7 +71,7 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
       engineerAssign: ticket.engineerAssign || "",
       siteName: ticket.siteAddress || ticket.siteName || "",
       dateOfVisit: ticket.dateOfVisit || "",
-      transportation: ticket.transportation || "",
+      transportation: "",
       travelDate: formatInputDate(ticket.dateOfVisit),
       returnDate: "",
       destination: "",
@@ -77,7 +79,6 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
       amount: "",
       expectedCompletionDate: "",
       expectedCompletionTime: "",
-      equipmentsNeeded: [],
       // Accounts/approval-email fields — NOT yet wired into handleSubmit's
       // insert payload (sss_tada has no columns for these yet). UI-only
       // pending approval of the layout; see the Senior Approval feature plan.
@@ -88,44 +89,21 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
     }
   ));
 
-  // Equipments Needed applies only to NABL / NON-NABL tickets.
-  const needsEquipments = enquiryTypeList(ticket.enquiryTypes ?? ticket.enquiryType).some((t) =>
-    ["NABL", "NON-NABL", "NON NABL"].includes(t.trim().toUpperCase())
-  );
-  const [equipmentOptions, setEquipmentOptions] = useState([]);
-  const [equipmentConflicts, setEquipmentConflicts] = useState([]);
-
-  useEffect(() => {
-    fetchEquipmentOptions()
-      .then(setEquipmentOptions)
-      .catch((e) => {
-        console.error("Error loading equipment list:", e);
-        toast({ title: "Error", description: "Failed to load the equipment list", variant: "destructive" });
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Warn (never block) when another ticket already holds a chosen item in this travel window.
-  useEffect(() => {
-    if (formData.equipmentsNeeded.length === 0 || !formData.travelDate) {
-      setEquipmentConflicts([]);
-      return;
-    }
-    let cancelled = false;
-    fetchEquipmentConflicts(formData.equipmentsNeeded, formData.travelDate, formData.returnDate, ticket.ticketUuid)
-      .then((c) => !cancelled && setEquipmentConflicts(c))
-      .catch((e) => console.error("Error checking equipment reservations:", e));
-    return () => {
-      cancelled = true;
-    };
-  }, [formData.equipmentsNeeded, formData.travelDate, formData.returnDate, ticket.ticketUuid]);
+  // Equipments Needed is no longer asked here: admins set it in the "Equipments Updation" tab.
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const isPV = formData.transportation === PERSONAL_VEHICLE;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.transportation) {
+      toast({ title: "Error", description: "Please select Transportation", variant: "destructive" });
+      return;
+    }
 
     // TimePicker12 isn't a native input, so it can't carry a `required`
     // attribute like the rest of this form's fields — validate manually.
@@ -135,6 +113,32 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
         description: "Please select Expected Completion Time",
         variant: "destructive",
       });
+      return;
+    }
+
+    if (isPV) {
+      setIsSubmitting(true);
+      try {
+        const { error } = await supabase.from("sss_tada").insert({
+          ticket_id: selectedTicket.ticketId,
+          ticket_uuid: selectedTicket.ticketUuid,
+          transportation: formData.transportation,
+          travel_date: formData.travelDate || null,
+          expected_completion_date: formData.expectedCompletionDate || null,
+          expected_completion_time: formData.expectedCompletionTime || null,
+          // No approval needed: the ticket is ready for Site Visit OTP straight away.
+          otp_verification_planned: new Date().toISOString(),
+        });
+        if (error) throw error;
+        toast({ title: "Success", description: "Saved — no TADA approval needed for a personal vehicle." });
+        onClose();
+        onSaved();
+      } catch (error) {
+        console.error("Error submitting ticket:", error);
+        toast({ title: "Error", description: error.message || "Failed to save ticket details", variant: "destructive" });
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -156,15 +160,6 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
       toast({
         title: "Error",
         description: `Please fill / set: ${missing.join(", ")}`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (needsEquipments && formData.equipmentsNeeded.length === 0) {
-      toast({
-        title: "Error",
-        description: "Please select at least one Equipment",
         variant: "destructive",
       });
       return;
@@ -200,6 +195,7 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
       const { error } = await supabase.from("sss_tada").insert({
         ticket_id: selectedTicket.ticketId,
         ticket_uuid: selectedTicket.ticketUuid,
+        transportation: formData.transportation,
         travel_date: formData.travelDate || null,
         return_date: formData.returnDate || null,
         destination: formData.destination || null,
@@ -207,7 +203,6 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
         amount: formData.amount || null,
         expected_completion_date: formData.expectedCompletionDate || null,
         expected_completion_time: formData.expectedCompletionTime || null,
-        equipments_needed: needsEquipments ? formData.equipmentsNeeded : null,
         previous_advance_date: formData.previousAdvanceDate || null,
         previous_advance_settlement_date: formData.previousAdvanceSettlementDate || null,
         previous_advance_balance: formData.previousAdvanceBalance || null,
@@ -307,6 +302,26 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
 
               {/* Editable fields */}
               <div className="space-y-1">
+                <Label htmlFor="tada-transportation" className="text-muted-foreground">Transportation *</Label>
+                <Select
+                  value={formData.transportation || undefined}
+                  onValueChange={(value) => handleInputChange("transportation", value)}
+                >
+                  <SelectTrigger id="tada-transportation" data-testid="select-transportation">
+                    <SelectValue placeholder="Select transportation" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-md border border-border bg-white shadow-lg">
+                    {TRANSPORT_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>{item}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isPV && (
+                  <p className="text-xs text-muted-foreground">Personal vehicle: no advance or approval needed.</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
                 <Label htmlFor="tada-travelDate" className="text-muted-foreground">Travel Date *</Label>
                 <Input
                   id="tada-travelDate"
@@ -319,6 +334,8 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
                 />
               </div>
 
+              {!isPV && (
+              <>
               <div className="space-y-1">
                 <Label htmlFor="tada-returnDate" className="text-muted-foreground">Return Date *</Label>
                 <Input
@@ -355,6 +372,9 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
                 />
               </div>
 
+              </>
+              )}
+
               <div className="space-y-1">
                 <Label htmlFor="tada-expectedCompletionDate" className="text-muted-foreground">Expected Completion Date *</Label>
                 <Input
@@ -379,18 +399,9 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
                 </div>
               </div>
 
-              {needsEquipments && (
-                <div className="space-y-1 md:col-span-2">
-                  <Label className="text-muted-foreground">Equipments Needed *</Label>
-                  <EquipmentSelect
-                    options={equipmentOptions}
-                    value={formData.equipmentsNeeded}
-                    onChange={(ids) => handleInputChange("equipmentsNeeded", ids)}
-                    conflicts={equipmentConflicts}
-                  />
-                </div>
-              )}
 
+              {!isPV && (
+              <>
               <div className="space-y-1 md:col-span-2">
                 <Label htmlFor="tada-amount" className="text-muted-foreground">Amount *</Label>
                 <Input
@@ -459,6 +470,9 @@ export default function TadaFormModal({ ticket: selectedTicket, onClose, onSaved
                   data-testid="input-balance-amount"
                 />
               </div>
+
+              </>
+              )}
 
               <div className="flex justify-end gap-3 border-t border-border pt-6 md:col-span-2">
                 <Button

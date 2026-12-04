@@ -9,15 +9,17 @@ import { fetchEquipmentOptions, formatEquipments } from "../../lib/supabase/equi
 import { fetchTicketEngineers } from "../../lib/supabase/engineers";
 import { COLUMNS } from "./columns";
 import TadaFormModal from "./TadaFormModal";
+import EquipmentsModal from "./EquipmentsModal";
 import RescheduleModal from "./RescheduleModal";
 
 export default function TADA() {
   const [tadaTicket, setTadaTicket] = useState(null);
   const { toast } = useToast();
-  const { role } = useAuth();
+  const { role, isAdmin } = useAuth();
 
   const [pendingData, setPendingData] = useState([]);
   const [historyData, setHistoryData] = useState([]);
+  const [equipmentsTicket, setEquipmentsTicket] = useState(null);
   const [fetchLoading, setFetchLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
@@ -33,7 +35,7 @@ export default function TADA() {
       // pending list (see migration 0054).
       const { data: siteVisitRows, error: siteVisitError } = await supabase
         .from("sss_site_visit")
-        .select("ticket_id, ticket_uuid, engineer_assign, date_of_visit, transportation, tada_planned")
+        .select("ticket_id, ticket_uuid, engineer_assign, date_of_visit, tada_planned")
         .not("tada_planned", "is", null)
         .is("rescheduled_at", null)
         .order("created_at", { ascending: false });
@@ -130,7 +132,6 @@ export default function TADA() {
           quotationNo: q?.quotation_no || "",
           quotationPdfLink: q?.quotation_pdf_link || "",
           dateOfVisit: sv?.date_of_visit || "",
-          transportation: sv?.transportation || "",
         };
 
         const tada = tadaByTicket.get(t.ticket_id);
@@ -138,6 +139,7 @@ export default function TADA() {
           history.push({
             ...base,
             tadaActual: tada.created_at || "",
+            transportation: tada.transportation || "",
             travelDate: tada.travel_date || "",
             returnDate: tada.return_date || "",
             destinationInput: tada.destination || "",
@@ -146,6 +148,7 @@ export default function TADA() {
             expectedCompletionDate: tada.expected_completion_date || "",
             expectedCompletionTime: tada.expected_completion_time || "",
             equipmentsNeeded: formatEquipments(tada.equipments_needed, equipmentLabels),
+            equipmentIds: tada.equipments_needed || [],
             otpVerificationPlanned: tada.otp_verification_planned || "",
             delayMinutes: tada.delay_minutes,
           });
@@ -193,12 +196,18 @@ export default function TADA() {
   }, [pendingData]);
 
 
+  // Admin-only tab: saved TADAs of NABL / NON-NABL tickets whose Equipments Needed is still blank.
+  const equipmentsData = historyData.filter((r) =>
+    (r.equipmentIds || []).length === 0 && (r.enquiryTypes || []).some((t) => ["NABL", "NON-NABL", "NON NABL"].includes(String(t).trim().toUpperCase()))
+  );
+
   const handleTADAClick = (ticket) => setTadaTicket(ticket);
   const handleRescheduleClick = (ticket) => setRescheduleTicket(ticket);
 
   const list = useClientList({
     key: "tada",
-    data: { pending: pendingData, history: historyData },
+    data: { pending: pendingData, ...(isAdmin ? { equipments: equipmentsData } : {}), history: historyData },
+    tabLabels: { pending: "Pending", history: "History", equipments: "Equipments Updation" },
     loading: fetchLoading,
     error: loadError,
     onRetry: fetchData,
@@ -206,7 +215,7 @@ export default function TADA() {
     filters: [
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.svEngineer },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
-      { key: "transportation", label: "Transportation", allLabel: "All Transportation", get: (r) => r.transportation, tabs: ["pending"] },
+      { key: "transportation", label: "Transportation", allLabel: "All Transportation", get: (r) => r.transportation, tabs: ["history"] },
     ],
     columns: COLUMNS,
   });
@@ -218,16 +227,20 @@ export default function TADA() {
         list={list}
         ctx={{
           onTada: handleTADAClick,
+          onEquipments: setEquipmentsTicket,
           onReschedule: handleRescheduleClick,
           canReschedule: role === "admin" || role === "engineer",
         }}
         rowKey={(r) => r.ticketId}
-        emptyTitle={{ pending: "No pending TADA requests found.", history: "No TADA history found." }}
+        emptyTitle={{ pending: "No pending TADA requests found.", history: "No TADA history found.", equipments: "No tickets need equipments." }}
         ariaLabel="TADA tickets"
       />
 
       {tadaTicket && (
         <TadaFormModal key={tadaTicket.ticketId} ticket={tadaTicket} onClose={() => setTadaTicket(null)} onSaved={fetchData} />
+      )}
+      {equipmentsTicket && (
+        <EquipmentsModal key={equipmentsTicket.ticketId} ticket={equipmentsTicket} onClose={() => setEquipmentsTicket(null)} onSaved={fetchData} />
       )}
       {rescheduleTicket && (
         <RescheduleModal ticket={rescheduleTicket} onClose={() => setRescheduleTicket(null)} onDone={fetchData} />

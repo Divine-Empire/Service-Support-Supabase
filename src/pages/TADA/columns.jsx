@@ -42,6 +42,11 @@ export const COLUMNS = [
       )}
     </div>
   ) },
+  { key: "equipAction", label: "Action", fixed: true, tabs: ["equipments"], cell: (r, { onEquipments }) => (
+    <Button size="sm" variant="outline" onClick={() => onEquipments(r)} data-testid={`button-equipments-${r.ticketId}`}>
+      Process
+    </Button>
+  ) },
   { key: "plannedDate", label: "Planned", defaultVisible: true, strong: true, text: (r) => formatDate(r.tadaPlanned) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
@@ -63,13 +68,13 @@ export const COLUMNS = [
   { key: "vcEngineer", label: "Video Call Engineer", defaultVisible: true, text: (r) => r.vcEngineer },
   { key: "siteName", label: "Site Name", defaultVisible: false, tabs: ["pending"], text: (r) => r.siteName },
   { key: "dateOfVisit", label: "Date of Visit", defaultVisible: true, tabs: ["pending"], text: (r) => formatDate(r.dateOfVisit) },
-  { key: "transportation", label: "Transportation", defaultVisible: true, tabs: ["pending"], cell: (r) =>
+  { key: "transportation", label: "Transportation", defaultVisible: true, tabs: ["history", "equipments"], cell: (r) =>
     r.transportation ? <StatusBadge tone="info">{r.transportation}</StatusBadge> : null },
-  { key: "travelDate", label: "Travel Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.travelDate) },
-  { key: "returnDate", label: "Return Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.returnDate) },
+  { key: "travelDate", label: "Travel Date", defaultVisible: true, tabs: ["history", "equipments"], text: (r) => formatDate(r.travelDate) },
+  { key: "returnDate", label: "Return Date", defaultVisible: true, tabs: ["history", "equipments"], text: (r) => formatDate(r.returnDate) },
   { key: "destinationInput", label: "Destination", defaultVisible: true, tabs: ["history"], wrap: true, width: 200, text: (r) => r.destinationInput },
   { key: "purposeOfTravel", label: "Purpose", defaultVisible: false, tabs: ["history"], wrap: true, width: 200, text: (r) => r.purposeOfTravel },
-  { key: "equipmentsNeeded", label: "Equipments Needed", defaultVisible: true, tabs: ["history"], wrap: true, width: 260, text: (r) => r.equipmentsNeeded },
+  { key: "equipmentsNeeded", label: "Equipments Needed", defaultVisible: true, tabs: ["history", "equipments"], wrap: true, width: 260, text: (r) => r.equipmentsNeeded },
   { key: "amount", label: "Amount", defaultVisible: true, tabs: ["history"], text: (r) => `₹${r.amount || "0"}` },
   { key: "otpVerificationPlanned", label: "OTP Verification Planned", defaultVisible: true, tabs: ["history"], text: (r) =>
     r.otpVerificationPlanned ? new Date(r.otpVerificationPlanned).toLocaleString("en-IN") : "" },

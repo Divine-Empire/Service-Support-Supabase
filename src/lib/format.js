@@ -45,6 +45,14 @@ export const formatTime12hr = (value) => {
 };
 
 // Local YYYY-MM-DD for a Date / ISO string. Empty string for missing/invalid.
+// "10:00 AM to 1:00 PM" from a From / To pair of "HH:MM[:SS]" times (To may be missing on older rows).
+export const formatTravelDuration = (from, to) => {
+  const a = formatTime12hr(from);
+  const b = formatTime12hr(to);
+  if (a && b) return `${a} to ${b}`;
+  return a || b || "";
+};
+
 export const toLocalYmd = (value) => {
   if (!value) return "";
   const s = String(value);

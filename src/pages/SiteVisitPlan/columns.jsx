@@ -1,6 +1,6 @@
 import { Button } from "../../components/ui/button";
 import { StatusBadge } from "../../components/shared";
-import { formatDate, formatDateTime } from "../../lib/format";
+import { formatDate, formatDateTime, formatTravelDuration } from "../../lib/format";
 
 // Engineer cell: current engineer, plus the "Rescheduled" log on pending rows (migration 0054).
 const engineerCell = (r) => {
@@ -32,7 +32,7 @@ const engineerCell = (r) => {
   );
 };
 
-// Pending: Action + ticket columns. History: the booked visit (travel date, transportation).
+// Pending: Action + ticket columns. History: the booked visit (travel date, travel duration).
 export const COLUMNS = [
   { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onPlan }) => (
     <Button size="sm" variant="outline" onClick={() => onPlan(r)} data-testid={`button-plan-${r.ticketId}`} className="font-semibold">
@@ -59,6 +59,5 @@ export const COLUMNS = [
   { key: "warrantyCheck", label: "Warranty Check", defaultVisible: true, tabs: ["pending"], text: (r) => r.warrantyCheck },
   { key: "engineerAssign", label: "Engineer Assign", defaultVisible: true, cell: engineerCell },
   { key: "travelDate", label: "Travel Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.dateOfVisit) },
-  { key: "transportation", label: "Transportation", defaultVisible: true, tabs: ["history"], cell: (r) =>
-    r.transportation ? <StatusBadge tone="info">{r.transportation}</StatusBadge> : null },
+  { key: "travelDuration", label: "Travel Duration", defaultVisible: true, tabs: ["history"], text: (r) => formatTravelDuration(r.travelTime, r.travelEndTime) },
 ];

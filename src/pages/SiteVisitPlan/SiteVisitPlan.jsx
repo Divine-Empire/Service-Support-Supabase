@@ -132,7 +132,7 @@ export default function SiteVisitPlan() {
             dateOfVisit: activeSv.date_of_visit || "",
             travelDate: activeSv.date_of_visit || "",
             travelTime: activeSv.travel_time || "",
-            transportation: activeSv.transportation || "",
+            travelEndTime: activeSv.travel_end_time || "",
             expectedCompletionDate: activeSv.date_of_visit || "",
             type: "Site Visit",
             actualAt: activeSv.created_at || "",
@@ -233,7 +233,6 @@ export default function SiteVisitPlan() {
     filters: [
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
-      { key: "transportation", label: "Transportation", allLabel: "All Transportation", get: (r) => r.transportation, tabs: ["history"] },
     ],
     columns: COLUMNS,
   });
