@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { AlertTriangle, ChevronRight, MessageCircle, Users } from "lucide-react";
+import { AlertTriangle, MessageCircle } from "lucide-react";
 import { Checkbox } from "../../../components/ui/checkbox";
 import { Switch } from "../../../components/ui/switch";
 import StatusBadge from "../../../components/shared/StatusBadge";
@@ -102,28 +102,6 @@ function SystemWhatsApp({ system, access, onPatch }) {
         )}
       </div>
 
-      {system.customerServices.length > 0 && (
-        <details className="group border-t bg-muted/40">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 p-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
-            <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            Sent to customers ({system.customerServices.length})
-          </summary>
-          <div className="px-4 pb-4">
-            <p className="text-xs text-muted-foreground">
-              For information. These go to customers or outside parties, so they are not switched per person.
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {system.customerServices.map((s) => (
-                <li key={s.key} className="text-sm">
-                  <span className="font-medium">{s.label}</span>
-                  {s.trigger && <span className="text-muted-foreground"> - {s.trigger}</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </details>
-      )}
     </section>
   );
 }
