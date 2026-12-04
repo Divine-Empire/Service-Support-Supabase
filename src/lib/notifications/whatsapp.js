@@ -370,3 +370,24 @@ export async function sendCalibrationReminders({ rowIds, engineerName, dryRun = 
     return { success: false, error: error.message || "Failed to send calibration reminders", results: [] };
   }
 }
+
+// Follow-Up (Order Received) with a Senior Approval attachment: asks the edge function to WhatsApp the chosen
+// senior the "sss_senior_approval_for_credit_service" template (quotation PDF + Review-and-Decide link). The
+// function reads everything from the follow-up row itself and sends at most once per row. Never throws: a
+// failure is stored on the row (senior_request_error) and shown in History as "Not sent".
+export async function sendSeniorApprovalRequest(followUpId) {
+  try {
+    const { data, error } = await supabase.functions.invoke("sss-send-followup-senior-approval", {
+      body: { followUpId },
+    });
+    if (error) {
+      console.error("Senior approval WhatsApp request failed:", error);
+      return { success: false, error: error.message || "Failed to send the senior approval request" };
+    }
+    if (!data?.success) console.warn("Senior approval WhatsApp request not sent:", data?.error);
+    return { success: !!data?.success, skipped: data?.skipped, error: data?.success ? undefined : data?.error };
+  } catch (error) {
+    console.error("Senior approval WhatsApp request failed:", error);
+    return { success: false, error: error.message || "Failed to send the senior approval request" };
+  }
+}

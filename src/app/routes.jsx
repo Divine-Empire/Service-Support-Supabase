@@ -17,6 +17,7 @@ const SiteVisitPlan = lazy(() => import("../pages/SiteVisitPlan/SiteVisitPlan"))
 const TADA = lazy(() => import("../pages/TADA/TADA"));
 const TadaApproval = lazy(() => import("../pages/TadaApproval/TadaApproval"));
 const TadaDecision = lazy(() => import("../pages/TadaDecision/TadaDecision"));
+const SeniorDecision = lazy(() => import("../pages/SeniorDecision/SeniorDecision"));
 const SiteVisitOTPVerification = lazy(() => import("../pages/SiteVisitOTPVerification/SiteVisitOTPVerification"));
 const CrmVerification = lazy(() => import("../pages/CrmVerification/CrmVerification"));
 const Invoice = lazy(() => import("../pages/Invoice/Invoice"));
@@ -44,6 +45,7 @@ export default function AppRoutes() {
           Senior Approval email (sss-send-tada-approval-email). Outside Layout,
           so it has its own Suspense. */}
       <Route path="/tada-decision" element={<TadaDecision />} />
+      <Route path="/senior-approval" element={<SeniorDecision />} />
 
       <Route
         path="/"

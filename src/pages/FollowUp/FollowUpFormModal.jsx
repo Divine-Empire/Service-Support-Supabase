@@ -14,6 +14,7 @@ import { Modal } from "../../components/ui/modal";
 import { useToast } from "../../hooks/use-toast";
 import { LoaderIcon, Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
+import { sendSeniorApprovalRequest } from "../../lib/notifications/whatsapp";
 import { needsAdvanceAttachment, computeOrderPlanned, uploadFollowUpFile } from "./followUpHelpers";
 
 // Follow-Up / Order Received / Cancel Ticket form for one pending ticket. Render it only while a
@@ -192,6 +193,7 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
 
     try {
       let error;
+      let savedFollowUpId = null;
       if (formData.stage === "Order Received") {
         const isFOC = formData.paymentMode === "FOC";
         const legacyRow = selectedTicket?.legacyOrderRow;
@@ -216,15 +218,17 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
           ...planned,
         };
 
-        ({ error } = legacyRow
-          ? await supabase.from("sss_follow_up").update(orderFields).eq("id", legacyRow.id)
+        const saved = legacyRow
+          ? await supabase.from("sss_follow_up").update(orderFields).eq("id", legacyRow.id).select("id").single()
           : await supabase.from("sss_follow_up").insert({
               ticket_id: formData.ticketId,
               ticket_uuid: formData.ticketUuid,
               stage: formData.stage,
               engineer_assign: formData.engineerAssign || null,
               ...orderFields,
-            }));
+            }).select("id").single();
+        error = saved.error;
+        savedFollowUpId = saved.data?.id || null;
       } else {
         ({ error } = await supabase.from("sss_follow_up").insert({
           ticket_id: formData.ticketId,
@@ -240,11 +244,19 @@ export default function FollowUpFormModal({ ticket, masterData, updatedByName, o
 
       if (error) throw error;
 
+      // Credit order with a Senior Approval attachment: WhatsApp the senior the Approve / Reject link.
+      // Only records the answer in History; a failure here never blocks the ticket.
+      let seniorNote = "";
+      if (savedFollowUpId && formData.stage === "Order Received" && formData.paymentMode !== "FOC" && formData.seniorApprovalUrl) {
+        const sent = await sendSeniorApprovalRequest(savedFollowUpId);
+        if (!sent.success) seniorNote = " (Senior approval request could not be sent; check History)";
+      }
+
       onClose();
 
       toast({
         title: "Success",
-        description: "follow-up added successfully",
+        description: "follow-up added successfully" + seniorNote,
       });
 
       onSaved();

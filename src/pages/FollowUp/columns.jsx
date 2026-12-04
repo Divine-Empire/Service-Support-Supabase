@@ -29,6 +29,39 @@ const col = (key, label, text, extra = {}) => ({
   ...extra,
 });
 
+// Senior credit approval (WhatsApp link, public /senior-approval page). Plain text for CSV export.
+const seniorDecisionText = (r) => {
+  if (!r.senior_approval || r.payment_mode === "FOC") return "";
+  if (r.senior_decision === "Approved" || r.senior_decision === "Rejected") {
+    return r.senior_decision + (r.senior_decided_at ? " (" + formatDateTime(r.senior_decided_at) + ")" : "") + (r.senior_decision_remarks ? " - " + r.senior_decision_remarks : "");
+  }
+  if (r.senior_decision === "Pending") return "Pending";
+  return r.senior_request_error ? "Not sent: " + r.senior_request_error : "";
+};
+
+const seniorDecisionCell = (r, ctx) => {
+  const text = seniorDecisionText(r);
+  if (!text) return "";
+  const badge = (cls, label, title) => (
+    <span title={title} className={"inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium " + cls}>
+      {label}
+    </span>
+  );
+  if (r.senior_decision === "Approved") return badge("bg-green-100 text-green-700", "Approved", text);
+  if (r.senior_decision === "Rejected") return badge("bg-red-100 text-red-700", "Rejected", text);
+  if (r.senior_decision === "Pending") return badge("bg-amber-100 text-amber-700", "Pending", "Waiting for " + (r.senior_approved_by || "the senior"));
+  return (
+    <span className="inline-flex items-center gap-2">
+      {badge("bg-gray-100 text-gray-600", "Not sent", r.senior_request_error || "")}
+      {ctx?.onResendSenior && (
+        <button type="button" onClick={() => ctx.onResendSenior(r)} className="text-xs text-blue-600 hover:underline font-medium">
+          Resend
+        </button>
+      )}
+    </span>
+  );
+};
+
 // Pending-tab rows (built from sss_quotation + tickets + latest follow-up log).
 export const PENDING_COLUMNS = [
   { key: "action", label: "Action", fixed: true, width: 120 },
@@ -110,6 +143,8 @@ export const HISTORY_COLUMNS = [
     cell: (r) => (r.senior_approval ? linkCell(r.senior_approval) : ""),
   }),
   col("seniorApprovedBy", "Senior Approved By", (r) => r.senior_approved_by),
+  col("seniorDecision", "Senior Decision", seniorDecisionText, { defaultVisible: true, width: 170, cell: seniorDecisionCell }),
+  col("seniorRemarks", "Senior Remarks", (r) => r.senior_decision_remarks, { wrap: true, width: 220 }),
   col("lastUpdatedBy", "Last Updated By", (r) => r.lastUpdatedBy ?? r.last_updated_by ?? "", { defaultVisible: true, width: 160 }),
 ];
 

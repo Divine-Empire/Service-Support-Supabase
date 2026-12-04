@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase/client";
 import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { exportCsv } from "../../lib/exportCsv";
+import { sendSeniorApprovalRequest } from "../../lib/notifications/whatsapp";
 import { ColumnSelector } from "../../components/shared/ColumnSelector";
 import StatusTabs from "../../components/shared/StatusTabs";
 import { FilterSearch } from "../../components/shared/FilterBar";
@@ -258,6 +259,17 @@ export default function FollowUp() {
   const handleEditHistoryAttachmentClick = (row) => setEditHistoryRow(row);
 
   const handleViewDetails = (row) => setDetailsRow(row);
+
+  // History "Not sent" -> Resend the senior's Approve / Reject link (e.g. after adding their number in Settings).
+  const handleResendSenior = async (row) => {
+    const result = await sendSeniorApprovalRequest(row.id);
+    toast(
+      result.success
+        ? { title: "Sent", description: "Approval request sent to " + (row.senior_approved_by || "the senior") + "." }
+        : { title: "Not sent", description: result.error || "Could not send the approval request.", variant: "destructive" },
+    );
+    fetchData();
+  };
 
   const filteredPendingData = pendingData
     .filter((item) => {
@@ -558,6 +570,7 @@ export default function FollowUp() {
           onFollowUp: handleFollowUpClick,
           onEditHistory: handleEditHistoryAttachmentClick,
           onViewDetails: handleViewDetails,
+          onResendSenior: handleResendSenior,
         }}
         rowKey={(r, tab) =>
           tab === "pending" ? r.ticketId : r.id ?? r.ticket_id + "-" + r.created_at
