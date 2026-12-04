@@ -6,6 +6,7 @@ import { Modal } from "../../components/ui/modal";
 import { ListToolbar, ListTable, StatusBadge } from "../../components/shared";
 import { useClientList } from "../../hooks/useClientList";
 import { useToast } from "../../hooks/use-toast";
+import useAuth from "../../hooks/useAuth";
 import { Loader2Icon } from "lucide-react";
 import { supabase } from "../../lib/supabase/client";
 import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
@@ -22,9 +23,19 @@ const linkCell = (url) =>
 
 // Pending: Action + invoice attachments. History: invoice number/copy + calibration details.
 const COLUMNS = [
-  { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onCalibrate }) => (
-    <Button size="sm" variant="outline" onClick={() => onCalibrate(r)} data-testid={`button-calibration-${r.ticketId}`}>
-      Calibration
+  { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onCalibrate, onHold }) => (
+    <div className="flex items-center gap-2">
+      <Button size="sm" variant="outline" onClick={() => onCalibrate(r)} data-testid={`button-calibration-${r.ticketId}`}>
+        Calibration
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => onHold(r, true)} data-testid={`button-hold-${r.ticketId}`}>
+        Hold
+      </Button>
+    </div>
+  ) },
+  { key: "holdAction", label: "Action", fixed: true, tabs: ["hold"], cell: (r, { onHold }) => (
+    <Button size="sm" variant="outline" onClick={() => onHold(r, false)} data-testid={`button-unhold-${r.ticketId}`}>
+      Unhold
     </Button>
   ) },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
@@ -41,8 +52,10 @@ const COLUMNS = [
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "calibrationPlanned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.calibrationPlanned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.calibrationActual) },
+  { key: "heldAt", label: "Held At", defaultVisible: true, tabs: ["hold"], text: (r) => formatDateTime(r.heldAt) },
+  { key: "heldBy", label: "Held By", defaultVisible: true, tabs: ["hold"], text: (r) => r.heldBy },
   { key: "status", label: "Status", defaultVisible: true, cell: (r, { tab, onStatusSave }) =>
-    tab === "pending" ? <CalibrationStatusCell row={r} onSave={onStatusSave} /> : <CalibrationStatusBadge status={r.calibrationStatus} /> },
+    tab !== "history" ? <CalibrationStatusCell row={r} onSave={onStatusSave} /> : <CalibrationStatusBadge status={r.calibrationStatus} /> },
   { key: "statusUpdated", label: "Status Updated", defaultVisible: true, text: (r) => formatDateTimeShort(r.calibrationStatusUpdatedAt) },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, cell: (r) =>
@@ -63,8 +76,10 @@ export default function Calibration() {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [formData, setFormData] = useState({});
   const { toast } = useToast();
+  const { userName } = useAuth();
 
   const [pendingData, setPendingData] = useState([]);
+  const [holdData, setHoldData] = useState([]);
   const [historyData, setHistoryData] = useState([]);
   const [fetchLoading, setFetchLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -95,6 +110,7 @@ export default function Calibration() {
 
       if (ticketIds.length === 0) {
         setPendingData([]);
+        setHoldData([]);
         setHistoryData([]);
         return;
       }
@@ -121,7 +137,7 @@ export default function Calibration() {
 
       const { data: invoiceFullRows } = await supabase
         .from("sss_invoice")
-        .select("ticket_id, invoice_posted_by, invoice_date, invoice_no_nabl, invoice_no_service, invoice_no_spare, attachment_nabl, attachment_service, attachment_spare, calibration_planned, calibration_status, calibration_status_updated_at")
+        .select("ticket_id, invoice_posted_by, invoice_date, invoice_no_nabl, invoice_no_service, invoice_no_spare, attachment_nabl, attachment_service, attachment_spare, calibration_planned, calibration_status, calibration_status_updated_at, calibration_hold, calibration_held_at, calibration_held_by")
         .in("ticket_id", ticketIds);
 
       const calibrationByTicket = new Map((calibrationRows || []).map((c) => [c.ticket_id, c]));
@@ -129,6 +145,7 @@ export default function Calibration() {
       const invoiceByTicket = new Map((invoiceFullRows || []).map((i) => [i.ticket_id, i]));
 
       const pending = [];
+      const hold = [];
       const history = [];
 
       (ticketsData || []).forEach((t) => {
@@ -150,6 +167,8 @@ export default function Calibration() {
           quotationPdfLink: q?.quotation_pdf_link || "",
           calibrationPlanned: inv?.calibration_planned || "",
           calibrationStatus: inv?.calibration_status || "",
+          heldAt: inv?.calibration_held_at || "",
+          heldBy: inv?.calibration_held_by || "",
           calibrationStatusUpdatedAt: inv?.calibration_status_updated_at || "",
           invoiceDate: inv?.invoice_date || "",
           invoicePostedBy: inv?.invoice_posted_by || "",
@@ -177,6 +196,8 @@ export default function Calibration() {
             softCopySharedPersonNumber: cal.soft_copy_shared_person_number || "",
             delayMinutes: cal.delay_minutes,
           });
+        } else if (inv?.calibration_hold) {
+          hold.push(base);
         } else {
           pending.push(base);
         }
@@ -185,7 +206,9 @@ export default function Calibration() {
       // Pending shows newest Planned timestamp first. useClientList reverses rows (rows arrive oldest-first),
       // so hand it Pending in ASCENDING Planned order. History keeps its own order.
       pending.sort((a, b) => new Date(a.calibrationPlanned || 0) - new Date(b.calibrationPlanned || 0));
+      hold.sort((a, b) => new Date(a.calibrationPlanned || 0) - new Date(b.calibrationPlanned || 0));
       setPendingData(pending);
+      setHoldData(hold);
       setHistoryData(history);
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -207,7 +230,8 @@ export default function Calibration() {
 
   const list = useClientList({
     key: "calibration",
-    data: { pending: pendingData, history: historyData },
+    data: { pending: pendingData, hold: holdData, history: historyData },
+    tabLabels: { pending: "Pending", hold: "Hold", history: "History" },
     loading: fetchLoading,
     error: loadError,
     onRetry: fetchData,
@@ -219,7 +243,37 @@ export default function Calibration() {
     columns: COLUMNS,
   });
 
-  // Inline Status edit (Pending tab). The DB trigger stamps calibration_status_updated_at.
+  // Hold / Unhold: moves a ticket between the Pending and Hold tabs (flag on sss_invoice).
+  const handleHold = async (row, hold) => {
+    const heldAt = hold ? new Date().toISOString() : null;
+    const { data, error } = await supabase
+      .from("sss_invoice")
+      .update({
+        calibration_hold: hold,
+        calibration_held_at: heldAt,
+        calibration_held_by: hold ? userName || null : null,
+      })
+      .eq("ticket_uuid", row.ticketUuid)
+      .select("ticket_uuid")
+      .maybeSingle();
+    if (error || !data) {
+      console.error("Error updating hold:", error);
+      toast({ title: "Error", description: hold ? "Failed to hold the ticket" : "Failed to unhold the ticket", variant: "destructive" });
+      return;
+    }
+    const moved = { ...row, heldAt: heldAt || "", heldBy: hold ? userName || "" : "" };
+    const byPlanned = (a, b) => new Date(a.calibrationPlanned || 0) - new Date(b.calibrationPlanned || 0);
+    if (hold) {
+      setPendingData((prev) => prev.filter((r) => r.ticketUuid !== row.ticketUuid));
+      setHoldData((prev) => [...prev, moved].sort(byPlanned));
+    } else {
+      setHoldData((prev) => prev.filter((r) => r.ticketUuid !== row.ticketUuid));
+      setPendingData((prev) => [...prev, moved].sort(byPlanned));
+    }
+    toast({ title: "Success", description: hold ? "Ticket moved to Hold" : "Ticket moved back to Pending" });
+  };
+
+  // Inline Status edit (Pending / Hold tabs). The DB trigger stamps calibration_status_updated_at.
   const handleStatusSave = async (row, value) => {
     const { data, error } = await supabase
       .from("sss_invoice")
@@ -241,6 +295,7 @@ export default function Calibration() {
           }
         : r;
     setPendingData((prev) => prev.map(patch));
+    setHoldData((prev) => prev.map(patch));
     setHistoryData((prev) => prev.map(patch));
   };
 
@@ -364,10 +419,10 @@ export default function Calibration() {
       <ListToolbar list={list} searchPlaceholder="Search by ticket ID, client, company or phone..." />
       <ListTable
         list={list}
-        ctx={{ onCalibrate: handleCalibrationClick, onStatusSave: handleStatusSave }}
+        ctx={{ onCalibrate: handleCalibrationClick, onHold: handleHold, onStatusSave: handleStatusSave }}
         rowKey={(r) => r.ticketId}
         cardTitle={(r) => r.ticketId}
-        emptyTitle={{ pending: "No pending calibrations found.", history: "No calibration history found." }}
+        emptyTitle={{ pending: "No pending calibrations found.", hold: "No tickets on hold.", history: "No calibration history found." }}
         ariaLabel="Calibration tickets"
       />
 
