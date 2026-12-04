@@ -182,6 +182,9 @@ export default function Calibration() {
         }
       });
 
+      // Pending shows newest Planned timestamp first. useClientList reverses rows (rows arrive oldest-first),
+      // so hand it Pending in ASCENDING Planned order. History keeps its own order.
+      pending.sort((a, b) => new Date(a.calibrationPlanned || 0) - new Date(b.calibrationPlanned || 0));
       setPendingData(pending);
       setHistoryData(history);
     } catch (error) {

@@ -298,11 +298,19 @@ export async function fetchSiteVisitSummary(supabase, { from, to }) {
   planned.forEach((p) => plannedByTicket.set(p.ticket_id, p.site_visit_planned)); // latest wins
   const ids = [...plannedByTicket.keys()];
 
-  const [tickets, visits, otps] = await Promise.all([
+  const [tickets, visits, otps, quotes] = await Promise.all([
     fetchByIds(supabase, "sss_tickets", "ticket_id, company_name, client_name, engineer_assign", "ticket_id", ids),
     fetchByIds(supabase, "sss_site_visit", "ticket_id, engineer_assign, created_at", "ticket_id", ids),
     fetchByIds(supabase, "sss_otp_verification", "ticket_id, created_at", "ticket_id", ids),
+    fetchByIds(supabase, "sss_quotation", "ticket_id, quotation_no, created_at", "ticket_id", ids),
   ]);
+  // Latest quotation number per ticket (revisions get a newer row).
+  const quotationNo = new Map();
+  [...quotes]
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    .forEach((q) => {
+      if ((q.quotation_no || "").trim()) quotationNo.set(q.ticket_id, q.quotation_no.trim());
+    });
   const ticketById = new Map(tickets.map((t) => [t.ticket_id, t]));
   const visitEngineer = new Map();
   [...visits]
@@ -320,6 +328,7 @@ export async function fetchSiteVisitSummary(supabase, { from, to }) {
       companyName: t.company_name || "",
       clientName: t.client_name || "",
       engineer: visitEngineer.get(id) || (t.engineer_assign || "").trim() || "Unassigned",
+      quotationNo: quotationNo.get(id) || "",
       completed: otpAt.has(id),
       completedAt: otpAt.get(id) || "",
     };

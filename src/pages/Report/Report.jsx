@@ -272,9 +272,10 @@ function AssignmentTab({ kind, range, reloadKey }) {
   const handleExport = () =>
     exportSheet(
       isVideo ? "Video_Call_Summary" : "Site_Visit_Summary",
-      ["Ticket ID", "Company Name", "Client Name", "Engineer", isVideo ? "Video-Call Planned" : "Site Visit Planned", "Status", isVideo ? "Video-Call Done At" : "OTP Verified At"],
+      ["Ticket ID", ...(isVideo ? [] : ["Quotation No"]), "Company Name", "Client Name", "Engineer", isVideo ? "Video-Call Planned" : "Site Visit Planned", "Status", isVideo ? "Video-Call Done At" : "OTP Verified At"],
       filtered.map((r) => [
         r.ticketId,
+        ...(isVideo ? [] : [r.quotationNo || ""]),
         r.companyName,
         r.clientName,
         r.engineer,
@@ -358,7 +359,7 @@ function AssignmentTab({ kind, range, reloadKey }) {
             <Table>
               <TableHeader className="sticky top-0">
                 <TableRow className="bg-secondary hover:bg-secondary">
-                  {["Ticket ID", "Company Name", "Engineer", isVideo ? "Video-Call Planned" : "Site Visit Planned", "Status", doneLabel].map((h) => (
+                  {["Ticket ID", ...(isVideo ? [] : ["Quotation No"]), "Company Name", "Engineer", isVideo ? "Video-Call Planned" : "Site Visit Planned", "Status", doneLabel].map((h) => (
                     <TableHead key={h} className="text-xs font-bold text-brand-800">
                       {h}
                     </TableHead>
@@ -369,6 +370,7 @@ function AssignmentTab({ kind, range, reloadKey }) {
                 {filtered.map((r) => (
                   <TableRow key={r.ticketId}>
                     <TableCell className="text-sm">{r.ticketId}</TableCell>
+                    {!isVideo && <TableCell className="text-sm">{r.quotationNo || "-"}</TableCell>}
                     <TableCell className="text-sm">{r.companyName || "-"}</TableCell>
                     <TableCell className="text-sm">{r.engineer}</TableCell>
                     <TableCell className="text-sm">{fmtDateTime(r.plannedAt)}</TableCell>
