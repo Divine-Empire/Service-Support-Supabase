@@ -97,7 +97,8 @@ export const SCHEMA_MAPPING = {
   },
 
   loginMaster: {
-    supabaseTable: "sss_login_users",
+    supabaseTable: "login",
+    // NOTE: sss_login_users was dropped in migration 0100 (B9). Accounts live in public.login + user_access + user_grants.
     sourceSheet: "Login Master",
     primaryKey: "uuid",
     description:

@@ -25,7 +25,7 @@ import {
 
 // Single source for the menu, the header title, the Settings page-access list
 // and the post-login landing page.
-// `name` is the page-access key stored in sss_login_users.page — never rename it;
+// `name` is the page-access key stored in the unified login (user_grants, page rows of app_catalog) — never rename it;
 // change `label` to change what the user sees. Order = menu order (pipeline order).
 export const navigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
