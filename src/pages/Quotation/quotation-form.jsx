@@ -278,8 +278,8 @@ const QuotationForm = ({
     handleSpecialDiscountChange(discount)
   }
 
-  // Product master — lto_items (+ its 'basic' lto_item_specs row for rate /
-  // technical specs), paginated 500 rows/page.
+  // Product master — lto_items (rate / technical specs are on the item row),
+  // paginated 500 rows/page.
   useEffect(() => {
     const fetchProductData = async () => {
       try {
@@ -293,8 +293,7 @@ const QuotationForm = ({
         while (keepGoing) {
           const res = await ltoSupabase
             .from("lto_items")
-            .select("item_code, item_name, lto_item_specs(rate, technical_specs)")
-            .eq("lto_item_specs.type", "basic")
+            .select("item_code, item_name, rate, technical_specs")
             .order("item_name", { ascending: true })
             .range(from, from + step - 1)
 
@@ -302,8 +301,7 @@ const QuotationForm = ({
 
           const rows = res.data || []
           rows.forEach((item) => {
-            const basic = (item.lto_item_specs && item.lto_item_specs[0]) || {}
-            const row = { ...item, description: basic.technical_specs, rate: basic.rate }
+            const row = { ...item, description: item.technical_specs }
             const code = row.item_code
             const name = row.item_name
             if (!name) return

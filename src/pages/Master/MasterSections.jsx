@@ -49,10 +49,9 @@ export default function MasterSections({ section }) {
   // Lead-To-Order-Supabase-New itself reads/writes (see ltoClient.js). This
   // used to be a 'item_name' dropdown category here; now it's its own tab
   // with a real table (name/code/rate/description), matching the dedicated
-  // Items Master page LTO already has. lto_items now only holds the common
-  // details (name, code, unit, updated_at/updated_by); rate, reseller rate and
-  // the description (technical_specs) live in the item's 'basic' row of
-  // lto_item_specs -- see Lead-To-Order-Supabase-New/Database/17_item_specs.sql.
+  // Items Master page LTO already has. Every item (Basic / Lite / UT) is its
+  // own lto_items row holding its rate, reseller rate and description
+  // (technical_specs) -- see Lead-To-Order-Supabase-New/Database/48 and 53.
   const { user: currentUser } = useAuthStore();
   const [items, setItems] = useState([]);
   const [itemsLoading, setItemsLoading] = useState(false);
@@ -77,27 +76,20 @@ export default function MasterSections({ section }) {
 
       let query = ltoSupabase
         .from("lto_items")
-        .select("uuid, item_name, item_code, unit, lto_item_specs(rate, reseller_rate, technical_specs)", { count: "exact" })
-        .eq("lto_item_specs.type", "basic");
+        .select("uuid, item_name, item_code, unit, rate, reseller_rate, technical_specs", { count: "exact" });
 
       const term = debouncedItemSearch.trim();
       if (term) {
-        const like = `%${term}%`;
-        query = query.or(`item_name.ilike.${like},item_code.ilike.${like}`);
+        // search_text = upper(item_name || ' ' || item_code), trigram-indexed
+        query = query.ilike("search_text", `%${term.toUpperCase()}%`);
       }
 
       query = query.order("item_name", { ascending: true }).range(from, to);
 
       const { data, error, count } = await query;
       if (error) throw error;
-      // Flatten the basic spec row so the table / edit form keep reading
-      // item.rate / item.description.
-      setItems(
-        (data || []).map(({ lto_item_specs: specs, ...item }) => {
-          const basic = (specs && specs[0]) || {};
-          return { ...item, rate: basic.rate ?? null, reseller_rate: basic.reseller_rate ?? null, description: basic.technical_specs || "" };
-        })
-      );
+      // The table / edit form read item.description.
+      setItems((data || []).map((item) => ({ ...item, description: item.technical_specs || "" })));
       setItemsTotalCount(count || 0);
     } catch (error) {
       console.error("Error fetching items:", error);
@@ -166,31 +158,21 @@ export default function MasterSections({ section }) {
           p_updated_by: updatedBy,
         });
         if (error) throw error;
-        const { error: specError } = await ltoSupabase.from("lto_item_specs").insert({
-          item_uuid: newUuid,
-          type: "basic",
-          rate: payload.rate,
-          technical_specs: payload.description,
-          updated_by: updatedBy,
-        });
-        if (specError) throw specError;
+        const { error: rateError } = await ltoSupabase
+          .from("lto_items")
+          .update({ rate: payload.rate, technical_specs: payload.description, updated_by: updatedBy })
+          .eq("uuid", newUuid);
+        if (rateError) throw rateError;
         toast({ title: "Success", description: "Item added successfully" });
       } else {
-        // One call updates the item and its 'basic' spec row. The existing
-        // reseller rate and unit are passed through unchanged.
-        const { error } = await ltoSupabase.rpc("lto_save_item_details", {
+        // One call updates only these fields of the item (its reseller rate,
+        // unit, image, video and remarks are left as they are).
+        const { error } = await ltoSupabase.rpc("lto_update_item_basic", {
           p_item_uuid: editingItem.uuid,
           p_item_name: name,
           p_item_code: code,
-          p_unit: editingItem.unit || null,
-          p_specs: [
-            {
-              type: "basic",
-              rate: payload.rate,
-              reseller_rate: editingItem.reseller_rate ?? null,
-              technical_specs: payload.description,
-            },
-          ],
+          p_rate: payload.rate,
+          p_technical_specs: payload.description,
           p_updated_by: updatedBy,
         });
         if (error) throw error;
