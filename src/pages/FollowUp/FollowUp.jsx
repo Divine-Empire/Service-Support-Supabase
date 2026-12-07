@@ -9,6 +9,7 @@ import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { exportCsv } from "../../lib/exportCsv";
 import { sendSeniorApprovalRequest } from "../../lib/notifications/whatsapp";
 import { ColumnSelector } from "../../components/shared/ColumnSelector";
+import ControlsToggle, { controlsClass } from "../../components/shared/ControlsToggle";
 import StatusTabs from "../../components/shared/StatusTabs";
 import { FilterSearch } from "../../components/shared/FilterBar";
 import ListTable from "../../components/shared/ListTable";
@@ -31,6 +32,8 @@ const DROPDOWN_CATEGORY_TO_KEY = {
 };
 
 export default function FollowUp() {
+  // Phones: the toolbar controls fold away behind the slider button (closed by default).
+  const [controlsOpen, setControlsOpen] = useState(false);
   // Filters / search are remembered for the browser tab (per user), so re-fetching after a
   // submit — or a refresh — keeps them. See hooks/useSessionState.js.
   const [dateFilterTab, setDateFilterTab] = useSessionState("followup", "dateChip", "");
@@ -401,6 +404,7 @@ export default function FollowUp() {
   // owns the tab, paging and visible columns. Tab counts are therefore the filtered counts.
   const columns = FOLLOW_UP_COLUMNS;
   const list = useClientList({
+    sortBy: "plannedAt",
     key: "followup",
     data: {
       pending: finalFilteredPendingDataa,
@@ -411,7 +415,6 @@ export default function FollowUp() {
     onRetry: fetchData,
     tabLabels: { pending: "Pending", history: "History" },
     columns,
-    sort: "none",
   });
   const activeTab = list.tab;
   const chipBase = activeTab === "history" ? filteredHistoryData : attachmentFilteredPendingData;
@@ -473,6 +476,8 @@ export default function FollowUp() {
         <div className="max-w-full overflow-x-auto scrollbar-hide">
           <StatusTabs tabs={list.tabs} activeTab={list.tab} onChange={list.setTab} label="Follow-up views" />
         </div>
+        <ControlsToggle open={controlsOpen} onToggle={() => setControlsOpen((o) => !o)} />
+        <div className={controlsClass(controlsOpen)}>
         <FilterSearch
           value={searchItem}
           onChange={setSearchItem}
@@ -562,6 +567,7 @@ export default function FollowUp() {
         </FilterSection>
       </FilterDialog>
         <ColumnSelector {...list.columnPanel} />
+        </div>
       </div>
 
       <ListTable

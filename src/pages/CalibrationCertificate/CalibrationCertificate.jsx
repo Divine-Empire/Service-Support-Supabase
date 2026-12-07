@@ -26,7 +26,7 @@ const COLUMNS = [
       Process
     </Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.certificatePlanned) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
@@ -36,7 +36,6 @@ const COLUMNS = [
   { key: "quotationCopy", label: "Quotation Copy", defaultVisible: false, cell: (r) => linkCell(r.quotationPdfLink) },
   { key: "invoiceNo", label: "Invoice Number", defaultVisible: true, strong: true, text: (r) => r.invoiceNo },
   { key: "invoiceCopy", label: "Invoice Copy", defaultVisible: false, cell: (r) => linkCell(r.invoiceCopy) },
-  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.certificatePlanned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.certificateActual) },
   { key: "numberOfCertificates", label: "No. of Certificates", defaultVisible: false, tabs: ["history"], text: (r) => r.numberOfCertificatesDocuments },
   { key: "trackingNo", label: "Tracking No.", defaultVisible: false, tabs: ["history"], text: (r) => r.courierTrackingNumber },
@@ -175,6 +174,7 @@ export default function CalibrationCertificate() {
   }, []);
 
   const list = useClientList({
+    sortBy: "certificatePlanned",
     key: "calibrationCertificate",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

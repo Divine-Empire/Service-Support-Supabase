@@ -35,7 +35,6 @@ const COLUMNS = [
   { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onProcess }) => (
     <Button onClick={() => onProcess(r)} size="sm" className="font-semibold">PROCESS</Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
   { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: true, tabs: ["pending"], text: (r) => r.sourceOfEnquiry },
@@ -72,7 +71,7 @@ export default function Warehouse() {
   const [isReassign, setIsReassign] = useState(false);
   const { toast } = useToast();
 
-  // Engineer names now come from Master > Engineer Contacts, not the old
+  // Engineer names now come from the engineer_list view (users with role Engineer), not the old
   // 'engineer_assign_name' dropdown category — see engineers.js.
   const fetchEngineers = async () => {
     try {
@@ -195,6 +194,7 @@ export default function Warehouse() {
   }, []);
 
   const list = useClientList({
+    sortBy: "planned",
     key: "warehouse",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

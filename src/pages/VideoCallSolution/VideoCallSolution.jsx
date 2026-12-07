@@ -152,7 +152,7 @@ export default function VideoCallSolution() {
 
   // Categories this page uses: 'Service Location' (reused for the "Service
   // Type" select, matching the legacy sheet's own reuse). Engineer names
-  // ('Alternate Engineer') come from Master > Engineer Contacts, not a
+  // ('Alternate Engineer') come from the engineer_list view (users with role Engineer), not a
   // dropdown category — see engineers.js. Item names (the Item & Quantity
   // Details table's item datalist) used to come from the 'item_name'
   // dropdown category too, but that's now retired in favor of Master > Items
@@ -205,6 +205,7 @@ export default function VideoCallSolution() {
   const columns = useMemo(() => COLUMNS.filter((c) => !c.adminOnly || isAdmin), [isAdmin]);
 
   const list = useClientList({
+    sortBy: "plannedDate",
     key: "videoCallSolution",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

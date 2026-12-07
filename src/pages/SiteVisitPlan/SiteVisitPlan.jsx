@@ -200,7 +200,7 @@ export default function SiteVisitPlan() {
         structuredData[key].push(value);
       });
 
-      // Engineer names now come from Master > Engineer Contacts, not the
+      // Engineer names now come from the engineer_list view (users with role Engineer), not the
       // old 'engineer_assign_name' dropdown category — see engineers.js.
       structuredData["Engineer Assign Name"] = engineerNames;
 
@@ -224,6 +224,7 @@ export default function SiteVisitPlan() {
   const handlePlanClick = (ticket) => setPlanTicket(ticket);
 
   const list = useClientList({
+    sortBy: "plannedAt",
     key: "site-visit-plan",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

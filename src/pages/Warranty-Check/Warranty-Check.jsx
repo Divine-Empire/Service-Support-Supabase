@@ -39,7 +39,7 @@ const COLUMNS = [
   { key: "action", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onProcess }) => (
     <Button onClick={() => onProcess(r)} size="sm" variant="outline" className="font-medium">Process</Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
   { key: "callType", label: "Call type", defaultVisible: false, text: (r) => r.callType },
@@ -54,7 +54,6 @@ const COLUMNS = [
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: false, wrap: true, width: 200, text: (r) => r.mentionIssue },
   { key: "serviceLocation", label: "Service Location", defaultVisible: true, text: (r) => r.serviceLocation },
-  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "warrantyCheck", label: "Warranty Check", defaultVisible: true, tabs: ["history"], cell: (r) => (
     <StatusBadge tone={r.warrantyCheck === "yes" ? "success" : "danger"}>{r.warrantyCheck === "yes" ? "Yes" : "No"}</StatusBadge>
@@ -279,6 +278,7 @@ export default function WarrantyCheck() {
   };
 
   const list = useClientList({
+    sortBy: "planned",
     key: "warranty-check",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

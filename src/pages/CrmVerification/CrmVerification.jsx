@@ -55,6 +55,7 @@ const COLUMNS = [
       data-testid={`checkbox-crm-${r.ticketId}`}
     />
   ) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 180, text: (r) => r.companyName },
@@ -74,7 +75,6 @@ const COLUMNS = [
   { key: "videoLink", label: "Video", defaultVisible: false, cell: (r) => fileLink(r.videoLink) },
   { key: "locallyPurchasedSpares", label: "Locally Purchased Spares", defaultVisible: false, text: (r) => r.locallyPurchasedSpares },
   { key: "remarks", label: "Remarks", defaultVisible: false, wrap: true, width: 200, text: (r) => r.remarks },
-  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.verifiedAt) },
   { key: "verifiedBy", label: "Verified By", defaultVisible: true, tabs: ["history"], text: (r) => r.verifiedBy },
   { key: "verifiedAt", label: "Verified On", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.verifiedAt) },
@@ -238,6 +238,7 @@ export default function CrmVerification() {
   }, []);
 
   const list = useClientList({
+    sortBy: "planned",
     key: "crm-verification",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

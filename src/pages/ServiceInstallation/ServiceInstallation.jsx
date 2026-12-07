@@ -96,6 +96,7 @@ const ServiceInstallation = () => {
   const historyRows = useMemo(() => dateFiltered.filter((i) => i._planned1 !== "" && i._actual1 !== ""), [dateFiltered]);
 
   const list = useClientList({
+    sortBy: "_planned1",
     key: "service-installation",
     data: { pending: pendingRows, history: historyRows },
     loading: fetchLoading,

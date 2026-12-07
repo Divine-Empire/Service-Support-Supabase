@@ -65,9 +65,8 @@ const seniorDecisionCell = (r, ctx) => {
 // Pending-tab rows (built from sss_quotation + tickets + latest follow-up log).
 export const PENDING_COLUMNS = [
   { key: "action", label: "Action", fixed: true, width: 120 },
-  col("date", "Date", (r) => formatDate(r.timeStemp), { defaultVisible: true, width: 120, strong: true }),
-  col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, width: 120, strong: true }),
   col("planned", "Planned", (r) => formatDateTime(r.plannedAt), { defaultVisible: true, width: 160 }),
+  col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, width: 120, strong: true }),
   col("enquiryType", "Enquiry Type", (r) => r.enquiryType || "-", { defaultVisible: true }),
   col("sourceOfEnquiry", "Source of enquiry", (r) => r.sourceOfEnquiry),
   col("callType", "Call type", (r) => r.callType),
@@ -103,9 +102,8 @@ export const PENDING_COLUMNS = [
 // History-tab rows (raw sss_follow_up rows enriched with ticket details).
 export const HISTORY_COLUMNS = [
   { key: "action", label: "Action", fixed: true, width: 120 },
-  col("date", "Date", (r) => formatDate(r.timeStemp), { defaultVisible: true, strong: true }),
-  col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, strong: true }),
   col("planned", "Planned", (r) => formatDateTime(r.plannedAt), { defaultVisible: true, width: 160 }),
+  col("ticketId", "Ticket-ID", (r) => r.ticketId, { defaultVisible: true, strong: true }),
   col("actual", "Actual", (r) => formatDateTime(r.actualAt), { defaultVisible: true, width: 160 }),
   col("enquiryType", "Enquiry Type", (r) => r.enquiryType || "-"),
   col("sourceOfEnquiry", "Source of enquiry", (r) => r.sourceOfEnquiry),

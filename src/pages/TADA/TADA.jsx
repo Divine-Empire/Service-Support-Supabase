@@ -205,6 +205,7 @@ export default function TADA() {
   const handleRescheduleClick = (ticket) => setRescheduleTicket(ticket);
 
   const list = useClientList({
+    sortBy: "tadaPlanned",
     key: "tada",
     data: { pending: pendingData, ...(isAdmin ? { equipments: equipmentsData } : {}), history: historyData },
     tabLabels: { pending: "Pending", history: "History", equipments: "Equipments Updation" },

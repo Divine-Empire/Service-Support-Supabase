@@ -140,6 +140,7 @@ export default function SiteVisitOTPVerification() {
   const handleApprovalClick = (ticket) => setVerifyTicket(ticket);
 
   const list = useClientList({
+    sortBy: "plannedDate",
     key: "site-visit-otp",
     data: { pending: pendingData, history: historyData },
     loading: fetchLoading,

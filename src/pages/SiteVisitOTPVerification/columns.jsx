@@ -43,7 +43,7 @@ export const COLUMNS = [
       Verify
     </Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "plannedDate", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => r.plannedDate ? new Date(r.plannedDate).toLocaleString("en-IN") : "" },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "companyName", label: "Company Name", defaultVisible: true, tabs: ["pending"], text: (r) => r.companyName },
@@ -51,7 +51,6 @@ export const COLUMNS = [
   { key: "machineName", label: "Machine Name", defaultVisible: false, tabs: ["pending"], text: (r) => r.machineName },
   { key: "svEngineer", label: "Site Visit Engineer", defaultVisible: true, tabs: ["pending"], text: (r) => r.svEngineer },
   { key: "vcEngineer", label: "Video Call Engineer", defaultVisible: true, tabs: ["pending"], text: (r) => r.vcEngineer },
-  { key: "plannedDate", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => r.plannedDate ? new Date(r.plannedDate).toLocaleString("en-IN") : "" },
   { key: "actualDate", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => r.actualDate ? new Date(r.actualDate).toLocaleString("en-IN") : "" },
   { key: "travelDate", label: "Travel Date", defaultVisible: true, tabs: ["pending"], text: (r) => formatDate(r.travelDate) },
   { key: "returnDate", label: "Return Date", defaultVisible: true, tabs: ["pending"], text: (r) => formatDate(r.returnDate) },

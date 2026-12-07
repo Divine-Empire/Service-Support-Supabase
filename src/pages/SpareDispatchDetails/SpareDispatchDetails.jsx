@@ -33,7 +33,6 @@ const COLUMNS = [
   { key: "action", label: "Action", fixed: true, tabs: PENDING_TABS, cell: (r, { onProcess }) => (
     <Button size="sm" variant="outline" onClick={() => onProcess(r)} data-testid={`button-dispatch-${r.ticketId}`}>Process</Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, text: (r) => formatDate(r.timeStemp) },
   { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
@@ -283,6 +282,7 @@ export default function SpareDispatchDetails() {
   // A ticket meeting both conditions shows in both tabs; one with neither
   // (enquiry type edited after the invoice) stays reachable under Spare.
   const list = useClientList({
+    sortBy: "planned",
     key: "spare-dispatch",
     data: {
       "pending-spare": pendingData.filter((t) => t.isSpare || !t.isWarehouse),

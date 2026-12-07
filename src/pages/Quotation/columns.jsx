@@ -46,7 +46,7 @@ export const COLUMNS = [
       Edit
     </Button>
   ) },
-  { key: "date", label: "Date", defaultVisible: true, strong: true, text: (r) => formatDate(r.timeStemp) },
+  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "sourceOfEnquiry", label: "Source of enquiry", defaultVisible: false, text: (r) => r.sourceOfEnquiry },
@@ -65,7 +65,6 @@ export const COLUMNS = [
   { key: "otpStatus", label: "OTP Status", defaultVisible: false, tabs: ["pending"], cell: (r) => (
     r.otpVarificationStatus ? <StatusBadge>{r.otpVarificationStatus}</StatusBadge> : ""
   ) },
-  { key: "planned", label: "Planned", defaultVisible: true, tabs: ["pending", "history"], text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "quotationNo", label: "Quotation No.", defaultVisible: true, tabs: ["history"], text: (r) => r.quotationNo },
   { key: "basicAmount", label: "Basic Amount", defaultVisible: true, tabs: ["history"], text: (r) => `₹${r.basicAmount || "0"}` },
@@ -76,4 +75,22 @@ export const COLUMNS = [
   { key: "videoCallRemarks", label: "Video Call Remarks", defaultVisible: false, tabs: ["pending"], wrap: true, width: 200, text: (r) => r.videoCallRemarks },
   { key: "remarks", label: "Remarks", defaultVisible: false, tabs: ["history"], wrap: true, width: 200, text: (r) => r.remarks },
   { key: "itemList", label: "Item List", defaultVisible: true, cell: itemListCell },
+];
+
+// "Revision Requests" tab: rows of sss_quotation_change_requests (see Quotation.jsx).
+export const REVISION_COLUMNS = [
+  { key: "revAction", label: "Action", fixed: true, tabs: ["revisions"], cell: (r, { onSolve, solvingId }) =>
+    r.status === "pending" ? (
+      <Button size="sm" variant="outline" disabled={solvingId === r.id} onClick={() => onSolve(r)}>
+        {solvingId === r.id ? "Saving..." : "Solved"}
+      </Button>
+    ) : null },
+  { key: "revQuotationNo", label: "Quotation No", defaultVisible: true, strong: true, tabs: ["revisions"], text: (r) => r.quotationNo },
+  { key: "revRequirements", label: "Requirements", defaultVisible: true, wrap: true, width: 320, tabs: ["revisions"], text: (r) => r.requirements },
+  { key: "revStatus", label: "Status", defaultVisible: true, tabs: ["revisions"], text: (r) => (r.status === "resolved" ? "Solved" : "Pending"),
+    cell: (r) => <StatusBadge tone={r.status === "resolved" ? "success" : "warning"}>{r.status === "resolved" ? "Solved" : "Pending"}</StatusBadge> },
+  { key: "revRaisedBy", label: "Raised By", defaultVisible: true, tabs: ["revisions"], text: (r) => r.raisedBy },
+  { key: "revRaisedAt", label: "Raised At", defaultVisible: true, tabs: ["revisions"], text: (r) => formatDateTime(r.raisedAt) },
+  { key: "revSolvedBy", label: "Solved By", defaultVisible: true, tabs: ["revisions"], text: (r) => r.solvedBy },
+  { key: "revSolvedAt", label: "Solved At", defaultVisible: true, tabs: ["revisions"], text: (r) => formatDateTime(r.solvedAt) },
 ];

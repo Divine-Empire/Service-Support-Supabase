@@ -20,6 +20,7 @@ export const COLUMNS = [
     ) : (
       <Button size="sm" variant="outline" onClick={() => onEdit(r)} data-testid={`button-edit-history-${r.ticketId}`}>Edit</Button>
     ) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "quotationNo", label: "Quotation No.", defaultVisible: true, text: (r) => r.quotationNo },
@@ -45,7 +46,6 @@ export const COLUMNS = [
     </Button>
   ) },
   { key: "quotationPdf", label: "Quotation PDF", defaultVisible: true, tabs: ["pending"], cell: (r) => linkCell(r.quotationPdfLink, "View PDF") },
-  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.planned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "invoiceDate", label: "Invoice Date", defaultVisible: true, tabs: ["history"], text: (r) => formatDate(r.invoiceDate) },
   { key: "invoicePostedBy", label: "Invoice Posted By", defaultVisible: true, tabs: ["history"], text: (r) => r.invoicePostedBy },

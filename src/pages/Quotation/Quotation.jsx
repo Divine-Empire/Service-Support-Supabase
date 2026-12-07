@@ -7,8 +7,12 @@ import { supabase } from "../../lib/supabase/client";
 import { enquiryTypeText, enquiryTypeList } from "../../lib/enquiryType";
 import { fetchDropdownRows } from "../../lib/supabase/dropdown";
 import { ListToolbar, ListTable } from "../../components/shared";
+import { filterControlClass } from "../../components/shared/FilterBar";
+import { FilterSection } from "../../components/shared/FilterDialog";
 import { useClientList } from "../../hooks/useClientList";
-import { COLUMNS } from "./columns";
+import { COLUMNS, REVISION_COLUMNS } from "./columns";
+import RevisionRequestModal from "./RevisionRequestModal";
+import useAuthStore from "../../store/authStore";
 import QuotationFormModal from "./QuotationFormModal";
 import ItemListModal from "./ItemListModal";
 
@@ -25,6 +29,64 @@ export default function Quotation() {
   const [showItemListModal, setShowItemListModal] = useState(false);
   const [selectedItemList, setSelectedItemList] = useState([]);
   const { toast } = useToast();
+  const currentUser = useAuthStore((s) => s.user);
+
+  // "Revision Requests" tab (table sss_quotation_change_requests), newest raised first.
+  const [revisions, setRevisions] = useState([]);
+  const [revStatus, setRevStatus] = useState("pending"); // pending | resolved | all
+  const [showRevisionModal, setShowRevisionModal] = useState(false);
+  const [solvingId, setSolvingId] = useState(null);
+
+  const fetchRevisions = async () => {
+    const { data, error } = await supabase
+      .from("sss_quotation_change_requests")
+      .select("*")
+      .order("raised_at", { ascending: false });
+    if (error) {
+      console.error("Error fetching revision requests:", error);
+      toast({ title: "Error", description: "Failed to load revision requests", variant: "destructive" });
+      return;
+    }
+    setRevisions((data || []).map((r) => ({
+      id: r.uuid,
+      quotationNo: r.quotation_no,
+      requirements: r.requirements,
+      status: r.status,
+      raisedBy: r.raised_by,
+      raisedAt: r.raised_at,
+      solvedBy: r.solved_by || "",
+      solvedAt: r.solved_at || "",
+      planned: r.raised_at, // the list sorts every tab newest "planned" first: for this tab that is raised_at DESC
+    })));
+  };
+
+  const handleSolve = async (row) => {
+    const solver = String(currentUser?.name || "").trim();
+    if (!solver) {
+      toast({ title: "Error", description: "Could not find the logged-in user's name. Please log in again.", variant: "destructive" });
+      return;
+    }
+    if (!window.confirm(`Mark the revision request for quotation ${row.quotationNo} as solved?`)) return;
+    setSolvingId(row.id);
+    try {
+      // status = pending in the WHERE: a request someone else already solved is never overwritten.
+      const { data, error } = await supabase
+        .from("sss_quotation_change_requests")
+        .update({ status: "resolved", solved_by: solver, solved_at: new Date().toISOString() })
+        .eq("uuid", row.id)
+        .eq("status", "pending")
+        .select("uuid");
+      if (error) throw error;
+      if (!data || data.length === 0) toast({ title: "Already solved", description: "Someone else already marked this request as solved." });
+      else toast({ title: "Marked as solved", description: `Quotation ${row.quotationNo}` });
+      await fetchRevisions();
+    } catch (err) {
+      console.error("Solve failed:", err);
+      toast({ title: "Error", description: err.message || "Failed to update", variant: "destructive" });
+    } finally {
+      setSolvingId(null);
+    }
+  };
 
   const fetchData = async () => {
     setFetchLoading(true);
@@ -184,6 +246,7 @@ export default function Quotation() {
   useEffect(() => {
     fetchMasterSheet();
     fetchData();
+    fetchRevisions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -204,17 +267,23 @@ export default function Quotation() {
     setQuotationForm({ ticket, historyEdit: isHistoryEdit });
 
   const list = useClientList({
+    sortBy: "planned",
     key: "quotation",
-    data: { pending: pendingData, history: historyData },
+    data: {
+      pending: pendingData,
+      history: historyData,
+      revisions: revStatus === "all" ? revisions : revisions.filter((r) => r.status === (revStatus === "resolved" ? "resolved" : "pending")),
+    },
+    tabLabels: { pending: "Pending", history: "History", revisions: "Revision Requests" },
     loading: fetchLoading,
     error: loadError,
     onRetry: fetchData,
-    searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo"],
+    searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "requirements", "raisedBy", "solvedBy"],
     filters: [
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", multi: true, get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "shareBy", label: "Share By", allLabel: "All Share By", get: (r) => r.quotationShareBy, tabs: ["history"] },
     ],
-    columns: COLUMNS,
+    columns: [...COLUMNS.map((c) => (c.tabs ? c : { ...c, tabs: ["pending", "history"] })), ...REVISION_COLUMNS],
   });
 
   return (
@@ -223,16 +292,39 @@ export default function Quotation() {
         list={list}
         searchPlaceholder="Search by ticket ID, client, company, phone or quotation no..."
         filtersInDialog
+        dialogFilters={
+          list.tab === "revisions" && (
+            <FilterSection title="Status">
+              <select
+                aria-label="Status"
+                value={revStatus}
+                onChange={(e) => setRevStatus(e.target.value)}
+                className={`${filterControlClass} w-full`}
+              >
+                <option value="pending">Pending</option>
+                <option value="resolved">Solved</option>
+                <option value="all">All</option>
+              </select>
+            </FilterSection>
+          )
+        }
+        onDialogClear={() => setRevStatus("pending")}
+        dialogActiveCount={list.tab === "revisions" && revStatus !== "pending" ? 1 : 0}
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setShowMakeQuotationModal(true);
-            }}
-          >
-            Make Quotation
-          </Button>
+          <>
+            <Button size="sm" variant="outline" onClick={() => setShowRevisionModal(true)}>
+              Request Revision
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setShowMakeQuotationModal(true);
+              }}
+            >
+              Make Quotation
+            </Button>
+          </>
         }
       />
       <ListTable
@@ -241,12 +333,16 @@ export default function Quotation() {
           onQuote: (t) => handleQuotationClick(t),
           onEdit: (t) => handleQuotationClick(t, { isHistoryEdit: true }),
           onItems: openItemList,
+          onSolve: handleSolve,
+          solvingId,
         }}
-        rowKey={(r) => r.ticketId}
-        cardTitle={(r) => r.ticketId}
-        emptyTitle={{ pending: "No pending quotations found.", history: "No quotation history found." }}
+        rowKey={(r) => r.id || r.ticketId}
+        cardTitle={(r) => r.quotationNo || r.ticketId}
+        emptyTitle={{ pending: "No pending quotations found.", history: "No quotation history found.", revisions: "No revision requests found." }}
         ariaLabel="Quotations"
       />
+
+      {showRevisionModal && <RevisionRequestModal onClose={() => setShowRevisionModal(false)} onSaved={fetchRevisions} />}
 
       {quotationForm && (
         <QuotationFormModal

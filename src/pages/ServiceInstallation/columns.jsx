@@ -97,6 +97,11 @@ export const COLUMNS = [
   { key: "approve", label: "Action", fixed: true, tabs: ["pending"], cell: (r, { onApprove }) => (
     <Button size="sm" onClick={() => onApprove(r)}>Approve</Button>
   ) },
+  // Empty fragment (not null) so the kit does not print a "-" for rows without an Enquiry button.
+  { key: "enquiry", label: "Actions", fixed: true, tabs: ["history"], cell: (r, { onEnquiry }) => (
+    isSiteVisitRow(r) ? <Button variant="outline" size="sm" onClick={() => onEnquiry(r)}>Enquiry</Button> : <></>
+  ) },
+  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r._planned1) },
   { key: "siNo", label: "SI NO", defaultVisible: true, strong: true, text: (r) => r["SI NO"] },
   { key: "orderNo", label: "Order No", defaultVisible: true, text: (r) => r["Order No."] },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 260, text: (r) => r["COMPANY NAME"] },
@@ -113,11 +118,6 @@ export const COLUMNS = [
   { key: "nextDate", label: "Next Follow-Up Date", defaultVisible: true, text: (r) => formatDateOnly(r["Next Date"]) },
   { key: "remarks", label: "Remarks", defaultVisible: true, wrap: true, width: 200, text: (r) => r[REMARKS_KEY] },
   { key: "invoiceCopyHistory", label: "Invoice Copy", tabs: ["history"], defaultVisible: false, cell: (r) => fileLink(r["Invoice Copy"], "View Invoice") },
-  // Empty fragment (not null) so the kit does not print a "-" for rows without an Enquiry button.
-  { key: "enquiry", label: "Actions", fixed: true, tabs: ["history"], cell: (r, { onEnquiry }) => (
-    isSiteVisitRow(r) ? <Button variant="outline" size="sm" onClick={() => onEnquiry(r)}>Enquiry</Button> : <></>
-  ) },
   { key: "materialRcvd", label: "Material Rcvd", defaultVisible: false, text: (r) => r["Actual material rcvd"] || "0" },
-  { key: "planned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r._planned1) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r._actual1) },
 ];

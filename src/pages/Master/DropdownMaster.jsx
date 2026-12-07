@@ -13,7 +13,7 @@ const CATEGORY_LABELS = {
   reschedule_reason: "Reschedule Reason",
 };
 // Retired categories (tickets.category / sub_category were dropped in migration 0084): hidden from the master.
-const HIDDEN_CATEGORIES = new Set(["category", "sub_category"]);
+const HIDDEN_CATEGORIES = new Set(["category", "sub_category", "engineer_assign_name"]);
 // Always listed, even before they have any value, so they can be managed from here.
 const ALWAYS_LISTED = ["reschedule_reason"];
 const categoryLabel = (cat) =>

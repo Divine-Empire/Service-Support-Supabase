@@ -29,6 +29,18 @@ const norm = (v) => String(v ?? "").toLowerCase();
 const rowValues = (f, row) => (f.getAll ? f.getAll(row) || [] : [f.get(row)]).map((x) => String(x ?? ""));
 
 // A filter with `multi: true` holds an array of selected values ([] = no filter); others hold "all" or a value.
+// ISO / Date / dd/mm/yyyy[ hh:mm] -> ms; blank or unparseable sorts last.
+const plannedTime = (v) => {
+  if (v == null || v === "") return -Infinity;
+  if (v instanceof Date) return v.getTime();
+  let t = Date.parse(v);
+  if (Number.isNaN(t)) {
+    const m = String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2}))?/);
+    t = m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime() : NaN;
+  }
+  return Number.isNaN(t) ? -Infinity : t;
+};
+
 export const emptyFilter = (f) => (f.multi ? [] : "all");
 export const isFilterActive = (f, v) => (f.multi ? Array.isArray(v) && v.length > 0 : !!v && v !== "all");
 
@@ -43,6 +55,7 @@ export function useClientList({
   filters: filterSpec = [],
   columns = [],
   sort = "reverse",
+  sortBy = null, // row field (or fn) holding the stage planned time: newest planned first, blanks last
   defaultPageSize = 20,
   initialTab = Object.keys(data)[0],
 }) {
@@ -88,11 +101,15 @@ export function useClientList({
       }
       return true;
     });
-    if (typeof sort === "function") rows = [...rows].sort(sort);
+    if (sortBy) {
+      const get = typeof sortBy === "function" ? sortBy : (r) => r[sortBy];
+      const t = (r) => plannedTime(get(r));
+      rows = rows.map((r, i) => [r, i]).sort((x, y) => ((t(y[0]) === t(x[0]) ? 0 : t(y[0]) > t(x[0]) ? 1 : -1)) || (x[1] - y[1])).map((p) => p[0]);
+    } else if (typeof sort === "function") rows = [...rows].sort(sort);
     else if (sort === "reverse") rows = [...rows].reverse();
     return rows;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, search, filterValues, tab, sort]);
+  }, [source, search, filterValues, tab, sort, sortBy]);
 
   const filterOptions = Object.fromEntries(
     filterSpec.map((f) => {

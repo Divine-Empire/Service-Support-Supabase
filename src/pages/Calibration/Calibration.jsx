@@ -38,6 +38,7 @@ const COLUMNS = [
       Unhold
     </Button>
   ) },
+  { key: "calibrationPlanned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.calibrationPlanned) },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
   { key: "quotationNo", label: "Quotation Number", defaultVisible: true, strong: true, text: (r) => r.quotationNo },
   { key: "quotationCopy", label: "Quotation Copy", defaultVisible: true, cell: (r) => linkCell(r.quotationPdfLink) },
@@ -50,7 +51,6 @@ const COLUMNS = [
   { key: "invoiceCopy", label: "Invoice Copy", defaultVisible: true, tabs: ["history"], cell: (r) => linkCell(r.invoiceCopy) },
   { key: "invoiceDate", label: "Invoice Date", defaultVisible: true, text: (r) => formatDate(r.invoiceDate) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
-  { key: "calibrationPlanned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.calibrationPlanned) },
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.calibrationActual) },
   { key: "heldAt", label: "Held At", defaultVisible: true, tabs: ["hold"], text: (r) => formatDateTime(r.heldAt) },
   { key: "heldBy", label: "Held By", defaultVisible: true, tabs: ["hold"], text: (r) => r.heldBy },
@@ -229,6 +229,7 @@ export default function Calibration() {
   }, []);
 
   const list = useClientList({
+    sortBy: "calibrationPlanned",
     key: "calibration",
     data: { pending: pendingData, hold: holdData, history: historyData },
     tabLabels: { pending: "Pending", hold: "Hold", history: "History" },

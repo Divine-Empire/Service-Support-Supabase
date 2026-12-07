@@ -246,6 +246,7 @@ export default function Invoice() {
   };
 
   const list = useClientList({
+    sortBy: "planned",
     key: "invoice",
     data: { pending: pendingData, history: filteredHistory },
     loading: fetchLoading,
