@@ -72,6 +72,7 @@ export default function TicketAndEnquiry() {
         enquiryReceiverName: row.enquiry_receiver_name || "",
         clientType: row.client_type || "",
         companyName: row.company_name || "",
+        crmName: row.crm_name || "",
         clientName: row.client_name || "",
         phoneNumber: row.phone_number || "",
         siteAddress: row.site_address || "",
@@ -188,7 +189,7 @@ export default function TicketAndEnquiry() {
     error: loadError,
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
-    filters: [{ key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes }],
+    filters: [{ key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName }, { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes }],
     columns: COLUMNS,
     sort: delaySortFn,
   });
@@ -199,6 +200,7 @@ export default function TicketAndEnquiry() {
       <ListToolbar
         list={list}
         searchPlaceholder="Search Ticket, Client..."
+        filtersInDialog
         extraFilters={
           <div className="flex items-center gap-1">
             <Button

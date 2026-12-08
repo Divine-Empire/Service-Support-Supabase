@@ -25,6 +25,7 @@ export const COLUMNS = [
   { key: "plannedDate", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.plannedDate) },
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "sitePersonName", label: "Site-Person Name", defaultVisible: true, text: (r) => r.sitePersonName },
   { key: "sitePersonNumber", label: "Site-Person Number", defaultVisible: true, text: (r) => r.sitePersonNumber },

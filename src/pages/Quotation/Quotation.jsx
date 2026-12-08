@@ -171,6 +171,7 @@ export default function Quotation() {
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           siteAddress: t.site_address || "",
@@ -280,6 +281,7 @@ export default function Quotation() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "requirements", "raisedBy", "solvedBy"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName, tabs: ["pending", "history"] },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", multi: true, get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "shareBy", label: "Share By", allLabel: "All Share By", get: (r) => r.quotationShareBy, tabs: ["history"] },
     ],

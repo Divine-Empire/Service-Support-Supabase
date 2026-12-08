@@ -84,6 +84,7 @@ export default function SiteVisitOTPVerification() {
           timeStemp: t.created_at || "",
           clientName: t.client_name || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           phoneNumber: t.phone_number || "",
           machineName: t.machine_name || "",
           engineerAssign: engineersByTicket.get(t.ticket_id)?.siteVisit || t.engineer_assign || "",
@@ -148,6 +149,7 @@ export default function SiteVisitOTPVerification() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign, tabs: ["pending"] },
       { key: "spares", label: "Locally Purchased Spares", allLabel: "All Spares", get: (r) => r.locallyPurchasedSpares, tabs: ["history"] },
     ],

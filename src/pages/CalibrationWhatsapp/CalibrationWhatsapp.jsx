@@ -63,6 +63,7 @@ const COLUMNS = [
   ) },
   { key: "invoiceDate", label: "Date of Invoice", defaultVisible: true, text: (r) => formatDate(r.invoiceDate) },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 200, strong: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "personName", label: "Person Name", defaultVisible: true, text: (r) => r.personName },
   { key: "contactNumber", label: "Contact Person Number (WhatsApp)", defaultVisible: true, text: (r) => r.contactNumber },
   { key: "siteAddress", label: "Site Address", defaultVisible: true, wrap: true, width: 220, text: (r) => r.siteAddress },
@@ -103,7 +104,15 @@ export default function CalibrationWhatsapp() {
         .select("*")
         .order("calibration_due_date", { ascending: true });
       if (error) throw error;
-      setRows((data || []).map(fromDb));
+      // CRM Name comes from the linked ticket (rows added by hand have none).
+      const ticketIds = [...new Set((data || []).map((r) => r.ticket_id).filter(Boolean))];
+      const crmByTicket = new Map();
+      if (ticketIds.length) {
+        const { data: tk, error: tkError } = await supabase.from("sss_tickets").select("ticket_id, crm_name").in("ticket_id", ticketIds);
+        if (tkError) throw tkError;
+        (tk || []).forEach((t) => crmByTicket.set(t.ticket_id, t.crm_name || ""));
+      }
+      setRows((data || []).map((r) => ({ ...fromDb(r), crmName: crmByTicket.get(r.ticket_id) || "" })));
     } catch (error) {
       console.error("Error fetching WhatsApp rows:", error);
       setLoadError(error.message || "Failed to load data");
@@ -138,6 +147,7 @@ export default function CalibrationWhatsapp() {
     onRetry: fetchData,
     tabLabels: { all: "Whatsapp" },
     searchKeys: ["companyName", "personName", "contactNumber", "clientName", "clientPhone", "invoiceNumber", "quotationNumber", "ticketId"],
+    filters: [{ key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName }],
     columns: COLUMNS,
     sort: "none", // soonest due date first
   });

@@ -59,6 +59,7 @@ const COLUMNS = [
   { key: "ticketId", label: "Ticket-ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 180, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "engineerAssign", label: "Engineer Name", defaultVisible: true, text: (r) => r.engineerAssign },
   { key: "quotationNo", label: "Quotation No.", defaultVisible: true, text: (r) => r.quotationNo },
   { key: "quotationCopy", label: "Quotation Copy", defaultVisible: true, cell: (r) => fileLink(r.quotationPdfLink) },
@@ -135,7 +136,7 @@ export default function CrmVerification() {
       ] = await Promise.all([
         supabase
           .from("sss_tickets")
-          .select("ticket_id, uuid, client_name, company_name, phone_number, engineer_assign")
+          .select("ticket_id, uuid, client_name, company_name, phone_number, engineer_assign, crm_name")
           .in("ticket_id", ticketIds),
         supabase
           .from("sss_follow_up")
@@ -179,6 +180,7 @@ export default function CrmVerification() {
           ticketUuid: o.ticket_uuid || t.uuid,
           clientName: t.client_name || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           phoneNumber: t.phone_number || "",
           engineerAssign: t.engineer_assign || "",
           siteVisitDate: o.site_visit_date || "",
@@ -246,6 +248,7 @@ export default function CrmVerification() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "engineerAssign", "phoneNumber", "quotationNo"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign },
       { key: "payment", label: "Payment Mode", allLabel: "All Payment Modes", get: (r) => r.paymentMode },
     ],

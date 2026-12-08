@@ -54,6 +54,7 @@ export const COLUMNS = [
   { key: "enquiryReceiverName", label: "Enquiry Receiver Name", defaultVisible: false, text: (r) => r.enquiryReceiverName },
   { key: "clientType", label: "Client Type", defaultVisible: false, text: (r) => r.clientType },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: true, text: (r) => r.phoneNumber },
   { key: "siteAddress", label: "Site Address", defaultVisible: false, wrap: true, width: 200, text: (r) => r.siteAddress },

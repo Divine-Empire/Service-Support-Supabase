@@ -46,6 +46,7 @@ const COLUMNS = [
   { key: "enquiryReceiverName", label: "Enquiry Receiver Name", defaultVisible: false, text: (r) => r.enquiryReceiverName },
   { key: "clientType", label: "Client Type", defaultVisible: false, text: (r) => r.clientType },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 200, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: false, text: (r) => r.phoneNumber },
   { key: "siteAddress", label: "Site Address", defaultVisible: false, wrap: true, width: 200, text: (r) => r.siteAddress },
@@ -116,6 +117,7 @@ export default function WarrantyCheck() {
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           siteAddress: t.site_address || "",
@@ -286,6 +288,7 @@ export default function WarrantyCheck() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
       { key: "clientType", label: "Client Type", allLabel: "All Client Types", get: (r) => r.clientType },

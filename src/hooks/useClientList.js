@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useColumnPrefs } from "./useColumnPrefs";
 import { useSessionState } from "./useSessionState";
+import { useCrmScope } from "./useCrmScope";
+import { inCrmScope } from "../lib/crm";
 
 // The UI half of useStageList for pages whose data is still loaded in the browser
 // (one fetch, then Pending / History split in JS). It returns the SAME shape, so a page
@@ -24,6 +26,16 @@ export { PAGE_SIZES } from "./useStageList";
 
 const norm = (v) => String(v ?? "").toLowerCase();
 
+// CRM scoping (see lib/crm.js), cached per source array so a re-render does not refilter.
+const scopeCache = new WeakMap();
+const scopeRows = (rows, crm) => {
+  if (!crm || !Array.isArray(rows)) return rows;
+  let byCrm = scopeCache.get(rows);
+  if (!byCrm) scopeCache.set(rows, (byCrm = {}));
+  return (byCrm[crm] ??= rows.filter((r) => inCrmScope(r, crm)));
+};
+const NO_ROWS = [];
+
 // A filter may set `getAll: (row) => string[]` for multi-valued fields (e.g. enquiry types): a row
 // matches when ANY of its values equals the selected value (or is among the selected ones).
 const rowValues = (f, row) => (f.getAll ? f.getAll(row) || [] : [f.get(row)]).map((x) => String(x ?? ""));
@@ -46,8 +58,8 @@ export const isFilterActive = (f, v) => (f.multi ? Array.isArray(v) && v.length 
 
 export function useClientList({
   key,
-  data,
-  loading = false,
+  data: rawData,
+  loading: rawLoading = false,
   error = null,
   onRetry,
   tabLabels = { pending: "Pending", history: "History" },
@@ -57,8 +69,15 @@ export function useClientList({
   sort = "reverse",
   sortBy = null, // row field (or fn) holding the stage planned time: newest planned first, blanks last
   defaultPageSize = 20,
-  initialTab = Object.keys(data)[0],
+  initialTab = Object.keys(rawData)[0],
 }) {
+  // A CRM user sees only their own tickets (plus tickets with no CRM). Until the CRM list has
+  // loaded, every tab is empty and the list shows as loading, so no other CRM rows flash by.
+  const { ready: crmReady, crm } = useCrmScope();
+  const data = Object.fromEntries(
+    Object.entries(rawData).map(([t, rows]) => [t, crmReady ? scopeRows(rows, crm) : NO_ROWS])
+  );
+  const loading = rawLoading || !crmReady;
   const tabIds = Object.keys(data);
   // Tab, search, filters and page size are remembered for the browser tab (sessionStorage),
   // per user and stage, so a refetch / remount after processing a record keeps them.

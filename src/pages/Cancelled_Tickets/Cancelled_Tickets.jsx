@@ -12,6 +12,7 @@ const COLUMNS = [
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: false, text: (r) => r.phoneNumber },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 200, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "mentionIssue", label: "Mention Issue", defaultVisible: true, wrap: true, width: 250, text: (r) => r.mentionIssue },
   { key: "cancelledFromStage", label: "Cancelled From Stage", defaultVisible: true, cell: (r) =>
@@ -63,6 +64,7 @@ export default function CancelledTickets() {
           clientName: t?.client_name || "",
           phoneNumber: t?.phone_number || "",
           companyName: t?.company_name || "",
+          crmName: t?.crm_name || "",
           mentionIssue: t?.mention_issue || "",
           enquiryType: enquiryTypeText(t?.enquiry_type),
           enquiryTypes: enquiryTypeList(t?.enquiry_type),
@@ -98,6 +100,7 @@ export default function CancelledTickets() {
     onRetry: fetchCancelledTickets,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "stage", label: "Cancelled From Stage", allLabel: "All Stages", get: (r) => r.cancelledFromStage },
     ],

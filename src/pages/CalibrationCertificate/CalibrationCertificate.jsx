@@ -30,6 +30,7 @@ const COLUMNS = [
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "enquiryType", label: "Enquiry Type", defaultVisible: true, text: (r) => r.enquiryType },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Person Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: false, text: (r) => r.phoneNumber },
   { key: "quotationNo", label: "Quotation Number", defaultVisible: true, strong: true, text: (r) => r.quotationNo },
@@ -127,6 +128,7 @@ export default function CalibrationCertificate() {
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           CREName: t.cre_name || "",
           enquiryType: enquiryTypeText(t.enquiry_type),
           enquiryTypes: enquiryTypeList(t.enquiry_type),
@@ -182,6 +184,7 @@ export default function CalibrationCertificate() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "invoiceNo"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
     ],
     columns: COLUMNS,

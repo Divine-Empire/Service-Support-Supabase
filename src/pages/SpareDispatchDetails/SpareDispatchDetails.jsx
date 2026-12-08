@@ -37,6 +37,7 @@ const COLUMNS = [
   { key: "actual", label: "Actual", defaultVisible: true, tabs: ["history"], text: (r) => formatDateTime(r.actual) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 220, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Person Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: true, text: (r) => r.phoneNumber },
   { key: "mentionIssue", label: "Issue", defaultVisible: true, wrap: true, width: 240, text: (r) => r.mentionIssue },
@@ -126,6 +127,7 @@ export default function SpareDispatchDetails() {
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           mentionIssue: t.mention_issue || "",
           CREName: t.cre_name || "",
           invoiceNoSpare: inv?.invoice_no_spare || inv?.invoice_no_service || inv?.invoice_no_nabl || "",
@@ -292,6 +294,7 @@ export default function SpareDispatchDetails() {
     tabLabels: { "pending-spare": "Pending (Spare)", "pending-warehouse": "Pending (Warehouse)", history: "History" },
     loading: fetchLoading,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "mentionIssue", "invoiceNoSpare"],
+    filters: [{ key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName }],
     columns: COLUMNS,
   });
 

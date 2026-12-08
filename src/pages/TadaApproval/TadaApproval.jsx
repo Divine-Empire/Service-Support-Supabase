@@ -34,6 +34,7 @@ const COLUMNS = [
   { key: "sentAt", label: "Sent At", defaultVisible: true, tabs: ["pending"], text: (r) => formatDate(r.sentAt) },
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "svEngineer", label: "Site Visit Engineer", defaultVisible: true, text: (r) => r.svEngineer },
   { key: "vcEngineer", label: "Video Call Engineer", defaultVisible: true, text: (r) => r.vcEngineer },
   { key: "travelDate", label: "Travel Date", defaultVisible: true, tabs: ["pending"], text: (r) => formatDate(r.travelDate) },
@@ -114,6 +115,7 @@ export default function TadaApproval() {
           decidedAt: a.decided_at,
           rejectRemarks: a.reject_remarks,
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           siteAddress: t.site_address || "",
           machineName: t.machine_name || "",
@@ -208,6 +210,7 @@ export default function TadaApproval() {
     sort: "none",
     searchKeys: ["ticketId", "clientName", "companyName", "engineerAssign"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign },
       { key: "status", label: "Status", allLabel: "All Statuses", get: (r) => r.status, tabs: ["history"] },
     ],

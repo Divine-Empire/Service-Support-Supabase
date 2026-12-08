@@ -23,6 +23,7 @@ import {
   sendVideoCallScheduledNotifications,
 } from "../../lib/notifications/whatsapp";
 import { formatDate, formatTime12hr } from "../../lib/format";
+import { normCrm } from "../../lib/crm";
 
 const EMPTY_FORM = {
   clientType: "New",
@@ -30,6 +31,7 @@ const EMPTY_FORM = {
   callType: "",
   enquiryReceiverName: "",
   companyName: "",
+  crmName: "",
   clientName: "",
   phoneNumber: "",
   siteAddress: "",
@@ -75,6 +77,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         callType: ticket.callType || "",
         enquiryReceiverName: ticket.enquiryReceiverName || "",
         companyName: ticket.companyName || "",
+        crmName: ticket.crmName || "",
         clientName: ticket.clientName || "",
         phoneNumber: ticket.phoneNumber || "",
         siteAddress: ticket.siteAddress || "",
@@ -189,6 +192,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           updated.gstNo = match.gst_number || "";
           updated.gstAddress = match.billing_address || "";
         }
+        // Service CRM of the company (blank when the client master has none).
+        updated.crmName = match ? normCrm(match.service_crm_name) : "";
       }
       return updated;
     });
@@ -337,6 +342,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           engineer_assign: newEnquiryData.engineerAssign || "",
           ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
+          // An Existing client takes its company CRM; a New client keeps the CRM it was given.
+          ...(newEnquiryData.clientType === "Existing" ? { crm_name: newEnquiryData.crmName || null } : {}),
           updated_at: new Date().toISOString(),
           updated_by: userName || null,
         };
@@ -393,6 +400,9 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
           otp: videoCallOtp,
+          // Existing client: the company Service CRM. New client: left empty, and the DB trigger
+          // assigns the CRMs in turn (migration 0104).
+          crm_name: newEnquiryData.clientType === "Existing" ? newEnquiryData.crmName || null : null,
           cre_name: userName || "",
           updated_by: userName || null,
           // Stamps this ticket ready for the next stage (Warranty-Check):
@@ -404,17 +414,17 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         const { data: inserted, error } = await supabase
           .from("sss_tickets")
           .insert(insertPayload)
-          .select("ticket_id")
+          .select("ticket_id, crm_name")
           .single();
 
         const result = error
           ? { success: false, error: error.message }
-          : { success: true, ticketId: inserted.ticket_id };
+          : { success: true, ticketId: inserted.ticket_id, crmName: inserted.crm_name };
 
         if (result.success) {
           toast({
             title: "Success",
-            description: `Enquiry created successfully with Ticket ID: ${result.ticketId}`,
+            description: `Enquiry created successfully with Ticket ID: ${result.ticketId}${result.crmName ? ` (CRM: ${result.crmName})` : ""}`,
           });
 
           // Fire-and-forget: a WhatsApp failure should never block ticket
@@ -528,7 +538,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                       clientType: value,
                       companyName: value === "New" ? "" : prev.companyName,
                       gstNo: value === "New" ? "" : prev.gstNo,
-                      gstAddress: value === "New" ? "" : prev.gstAddress
+                      gstAddress: value === "New" ? "" : prev.gstAddress,
+                      crmName: value === "New" && !isEditMode ? "" : prev.crmName
                     }));
                   }}
                   value={newEnquiryData.clientType}
@@ -585,6 +596,20 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                   value={newEnquiryData.phoneNumber || ""}
                   onChange={(e) => setNewEnquiryData(prev => ({ ...prev, phoneNumber: e.target.value }))}
                   placeholder="Enter phone number"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tk-crmName" className="text-sm">CRM Name</Label>
+                <Input id="tk-crmName"
+                  value={
+                    newEnquiryData.crmName ||
+                    (newEnquiryData.clientType === "New" && !isEditMode ? "Auto-assigned on save" : "")
+                  }
+                  readOnly
+                  tabIndex={-1}
+                  placeholder={newEnquiryData.clientType === "Existing" ? "Fills from the selected company" : "-"}
+                  className="bg-gray-100"
                 />
               </div>
             </CardContent>

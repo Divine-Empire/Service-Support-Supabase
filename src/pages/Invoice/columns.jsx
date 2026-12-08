@@ -27,6 +27,7 @@ export const COLUMNS = [
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: true, text: (r) => r.phoneNumber },
   { key: "companyName", label: "Company Name", defaultVisible: true, wrap: true, width: 220, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "siteAddress", label: "Site Address", defaultVisible: false, tabs: ["pending"], wrap: true, width: 220, text: (r) => r.siteAddress },
   { key: "gstNo", label: "GST Number", defaultVisible: false, tabs: ["pending"], text: (r) => r.gstNo },
   { key: "gstAddress", label: "Billing Address", defaultVisible: false, tabs: ["pending"], wrap: true, width: 220, text: (r) => r.gstAddress },

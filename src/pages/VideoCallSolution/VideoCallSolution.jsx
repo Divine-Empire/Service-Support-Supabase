@@ -85,6 +85,7 @@ export default function VideoCallSolution() {
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           siteAddress: t.site_address || "",
@@ -213,6 +214,7 @@ export default function VideoCallSolution() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
       { key: "sourceOfEnquiry", label: "Source of enquiry", allLabel: "All Sources", get: (r) => r.sourceOfEnquiry },

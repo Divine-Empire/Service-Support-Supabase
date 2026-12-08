@@ -112,6 +112,7 @@ export default function Invoice() {
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           gstAddress: t.gst_address || "",
@@ -251,6 +252,7 @@ export default function Invoice() {
     data: { pending: pendingData, history: filteredHistory },
     loading: fetchLoading,
     searchKeys: ["ticketId", "clientName", "companyName", "quotationNo", "phoneNumber"],
+    filters: [{ key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName }],
     columns: COLUMNS,
   });
 

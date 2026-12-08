@@ -47,6 +47,7 @@ export const COLUMNS = [
   { key: "ticketId", label: "Ticket ID", defaultVisible: true, strong: true, text: (r) => r.ticketId },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "companyName", label: "Company Name", defaultVisible: true, tabs: ["pending"], text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, tabs: ["pending"], text: (r) => r.crmName },
   { key: "phoneNumber", label: "Phone Number", defaultVisible: true, text: (r) => r.phoneNumber },
   { key: "machineName", label: "Machine Name", defaultVisible: false, tabs: ["pending"], text: (r) => r.machineName },
   { key: "svEngineer", label: "Site Visit Engineer", defaultVisible: true, tabs: ["pending"], text: (r) => r.svEngineer },

@@ -18,6 +18,8 @@ import useAuth from "../../hooks/useAuth";
 import { useSessionState } from "../../hooks/useSessionState";
 import FilterDialog, { FilterSection } from "../../components/shared/FilterDialog";
 import { FOLLOW_UP_COLUMNS, toCsvTable } from "./columns";
+import { useCrmScope } from "../../hooks/useCrmScope";
+import { inCrmScope } from "../../lib/crm";
 import FollowUpFormModal from "./FollowUpFormModal";
 import EditHistoryModal from "./EditHistoryModal";
 import FollowUpDetailsDialog from "./FollowUpDetailsDialog";
@@ -169,6 +171,7 @@ export default function FollowUp() {
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           siteAddress: t.site_address || "",
@@ -258,6 +261,10 @@ export default function FollowUp() {
     fetchMasterData();
   }, []);
 
+  // A CRM user sees only their own tickets (the chip counts below are computed on the page,
+  // so the scope is applied here rather than only in useClientList).
+  const { ready: crmReady, crm } = useCrmScope();
+
   const handleFollowUpClick = (ticket) => setFollowUpTicket(ticket);
   const handleEditHistoryAttachmentClick = (row) => setEditHistoryRow(row);
 
@@ -276,6 +283,7 @@ export default function FollowUp() {
 
   const filteredPendingData = pendingData
     .filter((item) => {
+      if (!crmReady || !inCrmScope(item, crm)) return false;
       const q = searchItem.toLowerCase();
       const matchesSearch =
         String(item.ticketId || "").toLowerCase().includes(q) ||
@@ -314,6 +322,7 @@ export default function FollowUp() {
       enquiryReceiverName: ticketDetails.enquiryReceiverName || "",
       clientType: ticketDetails.clientType || "",
       companyName: ticketDetails.companyName || "",
+      crmName: ticketDetails.crmName || "",
       clientName: ticketDetails.clientName || "",
       phoneNumber: ticketDetails.phoneNumber || "",
       siteAddress: ticketDetails.siteAddress || "",
@@ -332,6 +341,7 @@ export default function FollowUp() {
 
   const filteredHistoryData = enrichedFollowUpData
     .filter((item) => {
+      if (!crmReady || !inCrmScope(item, crm)) return false;
       const q = searchItem.toLowerCase();
       const matchesSearch =
         String(item.ticketId || "").toLowerCase().includes(q) ||

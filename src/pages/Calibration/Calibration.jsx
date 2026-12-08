@@ -40,6 +40,7 @@ const COLUMNS = [
   ) },
   { key: "calibrationPlanned", label: "Planned", defaultVisible: true, text: (r) => formatDateTime(r.calibrationPlanned) },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "quotationNo", label: "Quotation Number", defaultVisible: true, strong: true, text: (r) => r.quotationNo },
   { key: "quotationCopy", label: "Quotation Copy", defaultVisible: true, cell: (r) => linkCell(r.quotationPdfLink) },
   { key: "invoicePostedBy", label: "Invoice Posted By", defaultVisible: true, tabs: ["history"], text: (r) => r.invoicePostedBy },
@@ -159,6 +160,7 @@ export default function Calibration() {
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           CREName: t.cre_name || "",
           enquiryType: enquiryTypeText(t.enquiry_type),
           enquiryTypes: enquiryTypeList(t.enquiry_type),
@@ -238,6 +240,7 @@ export default function Calibration() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber", "quotationNo", "invoiceNo"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
       { key: "serviceLocation", label: "Service Location", allLabel: "All Locations", get: (r) => r.serviceLocation },
     ],

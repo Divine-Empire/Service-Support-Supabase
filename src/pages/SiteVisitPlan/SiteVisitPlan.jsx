@@ -105,6 +105,7 @@ export default function SiteVisitPlan() {
           enquiryReceiverName: t.enquiry_receiver_name || "",
           clientType: t.client_type || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           siteAddress: t.site_address || "",
@@ -232,6 +233,7 @@ export default function SiteVisitPlan() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.engineerAssign },
       { key: "enquiryType", label: "Enquiry Type", allLabel: "All Enquiry Types", get: (r) => r.enquiryType, getAll: (r) => r.enquiryTypes },
     ],

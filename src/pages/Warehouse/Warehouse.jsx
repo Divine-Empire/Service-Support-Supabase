@@ -41,6 +41,7 @@ const COLUMNS = [
   { key: "callType", label: "Call type", defaultVisible: true, tabs: ["pending"], text: (r) => r.callType },
   { key: "enquiryReceiverName", label: "Receiver Name", defaultVisible: true, tabs: ["pending"], text: (r) => r.enquiryReceiverName },
   { key: "companyName", label: "Company Name", defaultVisible: true, text: (r) => r.companyName },
+  { key: "crmName", label: "CRM Name", defaultVisible: true, text: (r) => r.crmName },
   { key: "clientName", label: "Client Name", defaultVisible: true, text: (r) => r.clientName },
   { key: "machineName", label: "Machine Name", defaultVisible: true, text: (r) => r.machineName },
   { key: "assignedEngineer", label: "Assigned Engineer", defaultVisible: true, tabs: ["history"], text: (r) => r.assignedEngineer },
@@ -147,6 +148,7 @@ export default function Warehouse() {
           callType: t.call_type || "",
           enquiryReceiverName: t.enquiry_receiver_name || "",
           companyName: t.company_name || "",
+          crmName: t.crm_name || "",
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           machineName: t.machine_name || "",
@@ -202,6 +204,7 @@ export default function Warehouse() {
     onRetry: fetchData,
     searchKeys: ["ticketId", "clientName", "companyName", "phoneNumber"],
     filters: [
+      { key: "crmName", label: "CRM Name", allLabel: "All CRMs", get: (r) => r.crmName },
       { key: "priority", label: "Priority", allLabel: "All Priorities", get: (r) => r.priority, tabs: ["history"] },
       { key: "engineer", label: "Engineer", allLabel: "All Engineers", get: (r) => r.assignedEngineer, tabs: ["history"] },
     ],
