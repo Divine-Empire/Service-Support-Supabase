@@ -122,7 +122,7 @@ export default function Dashboard() {
     try {
       const { data: ticketsRaw, error: ticketsError } = await supabase
         .from("sss_tickets")
-        .select("ticket_id, cre_name, engineer_assign, enquiry_type, company_name, site_address, warranty_check_planned, created_at, crm_name");
+        .select("ticket_id, engineer_assign, enquiry_type, company_name, site_address, warranty_check_planned, created_at, crm_name");
       if (ticketsError) throw ticketsError;
 
       // A CRM user counts only their own tickets plus tickets with no CRM (see lib/crm.js).

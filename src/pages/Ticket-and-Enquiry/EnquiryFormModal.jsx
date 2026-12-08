@@ -403,7 +403,6 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           // Existing client: the company Service CRM. New client: left empty, and the DB trigger
           // assigns the CRMs in turn (migration 0104).
           crm_name: newEnquiryData.clientType === "Existing" ? newEnquiryData.crmName || null : null,
-          cre_name: userName || "",
           updated_by: userName || null,
           // Stamps this ticket ready for the next stage (Warranty-Check):
           // this row's own submit-time timestamp + tat_config['Warranty-Check'].

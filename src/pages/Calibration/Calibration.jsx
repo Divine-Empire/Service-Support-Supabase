@@ -161,7 +161,6 @@ export default function Calibration() {
           phoneNumber: t.phone_number || "",
           companyName: t.company_name || "",
           crmName: t.crm_name || "",
-          CREName: t.cre_name || "",
           enquiryType: enquiryTypeText(t.enquiry_type),
           enquiryTypes: enquiryTypeList(t.enquiry_type),
           serviceLocation: t.service_location || "",

@@ -90,7 +90,6 @@ export default function SiteVisitOTPVerification() {
           engineerAssign: engineersByTicket.get(t.ticket_id)?.siteVisit || t.engineer_assign || "",
           svEngineer: engineersByTicket.get(t.ticket_id)?.siteVisit || "",
           vcEngineer: engineersByTicket.get(t.ticket_id)?.videoCall || "",
-          CREName: t.cre_name || "",
           plannedDate: svPlannedByTicket.get(t.ticket_id) || tada?.otp_verification_planned || "",
           travelDate: tada?.travel_date || "",
           returnDate: tada?.return_date || "",

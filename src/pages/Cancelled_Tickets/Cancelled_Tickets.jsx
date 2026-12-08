@@ -68,7 +68,6 @@ export default function CancelledTickets() {
           mentionIssue: t?.mention_issue || "",
           enquiryType: enquiryTypeText(t?.enquiry_type),
           enquiryTypes: enquiryTypeList(t?.enquiry_type),
-          CREName: t?.cre_name || "",
         };
       });
 

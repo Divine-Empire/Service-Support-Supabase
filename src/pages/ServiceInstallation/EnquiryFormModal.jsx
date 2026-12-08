@@ -189,7 +189,6 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
     };
 
     try {
-      const userName = localStorage.getItem("currentUsername") || "";
       const submittedAt = new Date();
       const videoCallOtp = newEnquiryData.videoCall === "Yes" ? generateSixDigitOTP() : "";
       const warrantyCheckPlanned = await computeStagePlanned("warrantyCheck", {
@@ -220,7 +219,6 @@ export default function EnquiryFormModal({ item, mode, masterData, onClose }) {
         video_call_time: newEnquiryData.videoCallTime || "",
         engineer_assign: newEnquiryData.engineerAssign || "",
         otp: videoCallOtp,
-        cre_name: userName,
         warranty_check_planned: warrantyCheckPlanned,
       };
 

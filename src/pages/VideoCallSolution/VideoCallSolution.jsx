@@ -99,7 +99,6 @@ export default function VideoCallSolution() {
           // video-call attempt's `remarks` on History rows.
           ticketRemarks: t.remarks || "",
           serviceLocation: t.service_location || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           ticketAttachment: t.ticket_attachment || "",
           otp: t.otp || "",

@@ -129,7 +129,6 @@ export default function SpareDispatchDetails() {
           companyName: t.company_name || "",
           crmName: t.crm_name || "",
           mentionIssue: t.mention_issue || "",
-          CREName: t.cre_name || "",
           invoiceNoSpare: inv?.invoice_no_spare || inv?.invoice_no_service || inv?.invoice_no_nabl || "",
           // Which condition put this ticket in Spare Dispatch: Pending (Spare) =
           // enquiry_type 'SPARE', Pending (Warehouse) = service_location 'Warehouse'.

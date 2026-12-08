@@ -179,7 +179,6 @@ export default function Quotation() {
           machineName: t.machine_name || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           ticketAttachment: t.ticket_attachment || "",
           otpVarificationStatus: latestVideoCall?.regeneration_status || "",

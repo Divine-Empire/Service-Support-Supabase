@@ -91,7 +91,6 @@ export default function TicketAndEnquiry() {
         sitePersonNumber: row.site_person_number || "",
         engineerAssign: row.engineer_assign || "",
         otp: row.otp || "",
-        CREName: row.cre_name || "",
         updatedBy: row.updated_by || "",
         currentStage: row.current_stage || "",
         ticketAttachment: row.ticket_attachment || "",

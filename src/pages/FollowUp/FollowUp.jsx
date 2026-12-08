@@ -179,7 +179,6 @@ export default function FollowUp() {
           machineName: t.machine_name || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           quotationNo: q?.quotation_no || "",
           plannedAt: q?.follow_up_planned || "",
@@ -334,7 +333,6 @@ export default function FollowUp() {
       quotationNo: ticketDetails.quotationNo || "",
 
       // Roles lookup fallback
-      cre_name: item.cre_name || ticketDetails.CREName || "",
       engineer_assign: item.engineer_assign || ticketDetails.engineerAssign || "",
     };
   });

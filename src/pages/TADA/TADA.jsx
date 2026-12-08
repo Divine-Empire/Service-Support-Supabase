@@ -124,7 +124,6 @@ export default function TADA() {
           serviceLocation: t.service_location || "",
           enquiryType: enquiryTypeText(t.enquiry_type),
           enquiryTypes: enquiryTypeList(t.enquiry_type),
-          CREName: t.cre_name || "",
           engineerAssign: sv?.engineer_assign || t.engineer_assign || "",
           svEngineer: engineersByTicket.get(t.ticket_id)?.siteVisit || "",
           vcEngineer: engineersByTicket.get(t.ticket_id)?.videoCall || "",

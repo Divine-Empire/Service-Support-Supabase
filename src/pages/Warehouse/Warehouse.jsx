@@ -152,7 +152,6 @@ export default function Warehouse() {
           clientName: t.client_name || "",
           phoneNumber: t.phone_number || "",
           machineName: t.machine_name || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
         };
 

@@ -116,7 +116,6 @@ export default function Invoice() {
           siteAddress: t.site_address || "",
           gstNo: t.gst_no || "",
           gstAddress: t.gst_address || "",
-          CREName: t.cre_name || "",
           // Drives whether this ticket gets calibration_planned/spare_dispatch_planned
           // at submit time — see stagePlanning.js's 'calibration'/'sparedispatch' rules.
           // enquiryTypes (array) decides calibration_planned / spare_dispatch_planned at submit time.

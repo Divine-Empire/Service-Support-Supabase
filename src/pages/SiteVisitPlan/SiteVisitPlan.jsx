@@ -113,7 +113,6 @@ export default function SiteVisitPlan() {
           machineName: t.machine_name || "",
           mentionIssue: t.mention_issue || "",
           serviceLocation: t.service_location || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           siteName: t.site_address || "",
           warrantyCheck: warrantyByTicket.get(t.ticket_id) || "",

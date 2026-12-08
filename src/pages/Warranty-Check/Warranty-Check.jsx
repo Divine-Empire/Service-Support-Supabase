@@ -127,7 +127,6 @@ export default function WarrantyCheck() {
           enquiryType: enquiryTypeText(t.enquiry_type),
           enquiryTypes: enquiryTypeList(t.enquiry_type),
           serviceLocation: t.service_location || "",
-          CREName: t.cre_name || "",
           engineerAssign: t.engineer_assign || "",
           videoCall: t.video_call || "",
         };
