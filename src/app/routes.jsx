@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./layout";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Login from "../pages/Login/Login";
+import useAuthStore from "../store/authStore";
 
 // Each page is its own chunk, loaded on first visit (Layout wraps <Outlet /> in Suspense).
 const Dashboard = lazy(() => import("../pages/Dashboard/Dashboard"));
@@ -36,6 +37,12 @@ const TatConfig = lazy(() => import("../pages/Master/tat-config"));
 // Page-access guard: key = `name` of the matching entry in config/navigation.js.
 const guard = (name, element) => <ProtectedRoute pageKey={name}>{element}</ProtectedRoute>;
 const admin = (element) => <ProtectedRoute requiredRole="admin">{element}</ProtectedRoute>;
+
+// /master lands on Dropdown for admins (their first sub-page) and on Client Master for everyone else.
+function MasterIndexRedirect() {
+  const isAdmin = useAuthStore((s) => s.user?.role === "admin");
+  return <Navigate to={isAdmin ? "/master/dropdown" : "/master/company"} replace />;
+}
 
 export default function AppRoutes() {
   return (
@@ -75,10 +82,11 @@ export default function AppRoutes() {
         <Route path="sparedispatch" element={guard("Spare Dispatch Details", <SpareDispatchDetails />)} />
         <Route path="cancel" element={guard("Cancel", <CancelledTickets />)} />
         <Route path="report" element={guard("Report", <Report />)} />
-        <Route path="master" element={<Navigate to="/master/dropdown" replace />} />
+        <Route path="master" element={<MasterIndexRedirect />} />
         <Route path="master/dropdown" element={admin(<MasterDropdown />)} />
-        <Route path="master/company" element={admin(<MasterCompany />)} />
-        <Route path="master/items" element={admin(<MasterSections section="items" />)} />
+        {/* Client Master and Item Master: open to every signed-in user. */}
+        <Route path="master/company" element={<MasterCompany />} />
+        <Route path="master/items" element={<MasterSections section="items" />} />
         <Route path="master/engineers" element={<Navigate to="/settings" replace />} />
         <Route path="master/recipients" element={admin(<MasterSections section="recipients" />)} />
         <Route path="master/tat" element={admin(<TatConfig />)} />

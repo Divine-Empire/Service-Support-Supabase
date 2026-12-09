@@ -52,20 +52,20 @@ export const navigation = [
     name: "Master",
     href: "/master",
     icon: Database,
-    adminOnly: true,
+    // Client Master and Item Master are open to every user; the other sub-pages are admin-only.
     children: [
-      { label: "Dropdown", href: "/master/dropdown" },
-      { label: "Company Details", href: "/master/company" },
+      { label: "Dropdown", href: "/master/dropdown", adminOnly: true },
+      { label: "Client Master", href: "/master/company" },
       { label: "Item Master", href: "/master/items" },
-      { label: "Recipients for Mail", href: "/master/recipients" },
-      { label: "TAT Master", href: "/master/tat" },
+      { label: "Recipients for Mail", href: "/master/recipients", adminOnly: true },
+      { label: "TAT Master", href: "/master/tat", adminOnly: true },
     ],
   },
   { name: "Settings", href: "/settings", icon: UserCog, adminOnly: true },
 ];
 
 // Visible to every signed-in user regardless of their page list.
-export const ALWAYS_VISIBLE = ["Service Installation"];
+export const ALWAYS_VISIBLE = ["Service Installation", "Master"];
 
 export const navLabel = (item) => item.label || item.name;
 
@@ -81,9 +81,9 @@ export function allowedPageNames(user) {
 export function visibleNavigation(user) {
   if (user?.role === "admin") return navigation;
   const allowed = allowedPageNames(user);
-  return navigation.filter(
-    (item) => !item.adminOnly && (allowed.includes(item.name) || ALWAYS_VISIBLE.includes(item.name))
-  );
+  return navigation
+    .filter((item) => !item.adminOnly && (allowed.includes(item.name) || ALWAYS_VISIBLE.includes(item.name)))
+    .map((item) => (item.children ? { ...item, children: item.children.filter((c) => !c.adminOnly) } : item));
 }
 
 // Where to send a user right after login: the first page they were given,

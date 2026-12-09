@@ -53,6 +53,8 @@ export default function MasterSections({ section }) {
   // own lto_items row holding its rate, reseller rate and description
   // (technical_specs) -- see Lead-To-Order-Supabase-New/Database/48 and 53.
   const { user: currentUser } = useAuthStore();
+  // Item Master is open to every user, but only an admin may add / edit / delete items.
+  const isAdmin = currentUser?.role === "admin";
   const [items, setItems] = useState([]);
   const [itemsLoading, setItemsLoading] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
@@ -395,13 +397,15 @@ export default function MasterSections({ section }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <FilterSearch value={itemSearch} onChange={setItemSearch} placeholder="Search items by name or code..." className="min-w-[220px]" />
-            <Button type="button" onClick={() => handleOpenItemModal("add")} className="shrink-0">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Add Item
-            </Button>
+            {isAdmin && (
+              <Button type="button" onClick={() => handleOpenItemModal("add")} className="shrink-0">
+                <Plus className="h-4 w-4" aria-hidden="true" /> Add Item
+              </Button>
+            )}
           </div>
           <DataTable
             headers={[
-              { label: "Actions", className: "text-right w-24" },
+              ...(isAdmin ? [{ label: "Actions", className: "text-right w-24" }] : []),
               "Item Name",
               "Item Code",
               "Rate (₹)",
@@ -421,9 +425,11 @@ export default function MasterSections({ section }) {
             itemsPerPageOptions={[itemsPerPage]}
             renderRow={(item) => (
               <tr key={item.uuid} className="transition-colors">
-                <td className="px-3.5 py-2.5 text-right align-top">
-                  <RowActions name={item.item_name} onEdit={() => handleOpenItemModal("edit", item)} onDelete={() => setDeleteItemTarget(item)} />
-                </td>
+                {isAdmin && (
+                  <td className="px-3.5 py-2.5 text-right align-top">
+                    <RowActions name={item.item_name} onEdit={() => handleOpenItemModal("edit", item)} onDelete={() => setDeleteItemTarget(item)} />
+                  </td>
+                )}
                 <td className="px-3.5 py-2.5 align-top text-sm font-semibold text-foreground">{item.item_name}</td>
                 <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{item.item_code || DASH}</td>
                 <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{formatRate(item.rate)}</td>
@@ -434,7 +440,7 @@ export default function MasterSections({ section }) {
               <div key={item.uuid} className="rounded-lg border bg-card p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 break-words text-sm font-semibold text-foreground">{item.item_name}</p>
-                  <RowActions name={item.item_name} onEdit={() => handleOpenItemModal("edit", item)} onDelete={() => setDeleteItemTarget(item)} />
+                  {isAdmin && <RowActions name={item.item_name} onEdit={() => handleOpenItemModal("edit", item)} onDelete={() => setDeleteItemTarget(item)} />}
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
                   <div className="min-w-0">
