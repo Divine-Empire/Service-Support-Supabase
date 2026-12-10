@@ -33,6 +33,7 @@ const MasterDropdown = lazy(() => import("../pages/Master/DropdownMaster"));
 const MasterCompany = lazy(() => import("../pages/Master/CompanyDetails"));
 const MasterSections = lazy(() => import("../pages/Master/MasterSections"));
 const TatConfig = lazy(() => import("../pages/Master/tat-config"));
+const CrmDistribution = lazy(() => import("../pages/Master/CrmDistribution"));
 
 // Page-access guard: key = `name` of the matching entry in config/navigation.js.
 const guard = (name, element) => <ProtectedRoute pageKey={name}>{element}</ProtectedRoute>;
@@ -90,6 +91,7 @@ export default function AppRoutes() {
         <Route path="master/engineers" element={<Navigate to="/settings" replace />} />
         <Route path="master/recipients" element={admin(<MasterSections section="recipients" />)} />
         <Route path="master/tat" element={admin(<TatConfig />)} />
+        <Route path="master/crm-distribution" element={admin(<CrmDistribution />)} />
         <Route path="tat-config" element={<Navigate to="/master/tat" replace />} />
         <Route path="settings" element={admin(<Settings />)} />
       </Route>

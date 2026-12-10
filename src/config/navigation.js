@@ -59,6 +59,7 @@ export const navigation = [
       { label: "Item Master", href: "/master/items" },
       { label: "Recipients for Mail", href: "/master/recipients", adminOnly: true },
       { label: "TAT Master", href: "/master/tat", adminOnly: true },
+      { label: "CRM Distribution", href: "/master/crm-distribution", adminOnly: true },
     ],
   },
   { name: "Settings", href: "/settings", icon: UserCog, adminOnly: true },

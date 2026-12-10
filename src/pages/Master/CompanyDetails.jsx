@@ -15,10 +15,12 @@ const CONTACT_MATCH_LIMIT = 100; // companies matched through a contact person's
 
 const DASH = <span className="text-muted-foreground">-</span>;
 const CLIENT_TYPES = ["Existing", "New", "Lost"];
+const CATEGORIES = ["sales", "service"];
+const CATEGORY_LABEL = { sales: "Sales", service: "Service" };
 const TYPE_TONE = { Existing: "success", New: "info", Lost: "danger" };
 
 const SELECT_COLS =
-  "uuid, company_name, client_type, service_crm_name, crm_name, client_name, client_mobile_number, gst_number, state, state_code, billing_address, company_group_name";
+  "uuid, company_name, client_type, category, service_crm_name, crm_name, client_name, client_mobile_number, gst_number, state, state_code, billing_address, company_group_name";
 
 // A search term is matched literally: % and _ are LIKE wildcards, `,()` would break or=(...).
 const likeTerm = (s) => s.replace(/[\\%_]/g, (m) => `\\${m}`).replace(/[,()"]/g, " ");
@@ -37,6 +39,7 @@ export default function CompanyDetails() {
   const [search, setSearch] = useState("");
   const term = useDebounced(search.trim(), 350);
   const [clientType, setClientType] = useState("all");
+  const [category, setCategory] = useState("all");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [chunks, setChunks] = useState({}); // chunk index -> rows
@@ -55,7 +58,7 @@ export default function CompanyDetails() {
     setPage(1);
     setError(null);
     setLoading(true);
-  }, [term, clientType, crm, crmReady]);
+  }, [term, clientType, category, crm, crmReady]);
 
   const chunk = Math.floor((page - 1) / CHUNK_PAGES);
 
@@ -70,6 +73,7 @@ export default function CompanyDetails() {
         .order("gst_number", { ascending: true });
       if (crm) q = q.ilike("service_crm_name", crm);
       if (clientType !== "all") q = q.eq("client_type", clientType);
+      if (category !== "all") q = q.eq("category", category);
       if (term) {
         const like = `%${likeTerm(term)}%`;
         // Contact persons live in their own table: find the companies whose person matches.
@@ -104,7 +108,7 @@ export default function CompanyDetails() {
     if (!crmReady || requested.current.has(chunk)) return;
     loadChunk(chunk, generation.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chunk, term, clientType, crm, crmReady]);
+  }, [chunk, term, clientType, category, crm, crmReady]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const offset = ((page - 1) % CHUNK_PAGES) * PAGE_SIZE;
@@ -123,35 +127,49 @@ export default function CompanyDetails() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-nowrap items-center gap-2">
-        <FilterSearch
-          value={search}
-          onChange={setSearch}
-          placeholder="Search by company, GST, contact person or mobile..."
-          className="min-w-0 flex-1"
-        />
+      {/* Search is 3 parts wide, each filter 1 part; stacks on phones so nothing overflows. */}
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+        <div className="min-w-0 basis-full sm:grow-[3] sm:basis-0">
+          <FilterSearch
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by company, GST, contact person or mobile..."
+            className="w-full !min-w-0"
+          />
+        </div>
         <select
           aria-label="Client Type"
           value={clientType}
           onChange={(e) => setClientType(e.target.value)}
-          className={`${filterControlClass} w-auto min-w-0 max-w-[48%] shrink-0`}
+          className={`${filterControlClass} min-w-0 grow basis-0 truncate`}
         >
           <option value="all">All Client Types</option>
           {CLIENT_TYPES.map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
+        <select
+          aria-label="Category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className={`${filterControlClass} min-w-0 grow basis-0 truncate`}
+        >
+          <option value="all">All Categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>
+          ))}
+        </select>
       </div>
       <DataTable
         headers={[
-          "View", "Company Name", "Client Type", "Service CRM", "Sales CRM", "Primary Contact", "Mobile",
+          "View", "Company Name", "Client Type", "Category", "Service CRM", "Sales CRM", "Primary Contact", "Mobile",
           "GST Number", "State", "State Code", "Billing Address", "Company Group Name",
         ]}
         data={rows}
         loading={loading || !crmReady}
         error={error}
         onRetry={retry}
-        minWidth="min-w-[1500px]"
+        minWidth="min-w-[1600px]"
         ariaLabel="Companies"
         emptyTitle="No companies found."
         currentPage={page}
@@ -166,6 +184,7 @@ export default function CompanyDetails() {
             <td className="px-3.5 py-2.5 align-top">{viewButton(c)}</td>
             <td className="px-3.5 py-2.5 align-top text-sm font-semibold text-foreground">{c.company_name || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm">{typeBadge(c.client_type)}</td>
+            <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{CATEGORY_LABEL[c.category] || c.category || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.service_crm_name || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.crm_name || DASH}</td>
             <td className="px-3.5 py-2.5 align-top text-sm text-foreground">{c.client_name || DASH}</td>
@@ -188,6 +207,7 @@ export default function CompanyDetails() {
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
               {[
                 ["Client Type", typeBadge(c.client_type)],
+                ["Category", CATEGORY_LABEL[c.category] || c.category],
                 ["Service CRM", c.service_crm_name],
                 ["Sales CRM", c.crm_name],
                 ["Primary Contact", c.client_name],
@@ -253,6 +273,7 @@ function CompanyViewDialog({ company, onClose }) {
 
   const fields = [
     ["Client Type", typeBadge(company.client_type)],
+    ["Category", CATEGORY_LABEL[company.category] || company.category],
     ["Service CRM", company.service_crm_name],
     ["Sales CRM", company.crm_name],
     ["GST Number", company.gst_number],
