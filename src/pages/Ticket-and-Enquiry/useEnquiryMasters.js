@@ -70,7 +70,7 @@ export function useEnquiryMasters() {
       const { data, error } = await fetchAllRows(() =>
         ltoSupabase
           .from("lto_client_master")
-          .select("company_name, billing_address, gst_number, service_crm_name")
+          .select("company_name, billing_address, gst_number, service_crm_name, crm_name, client_type, category")
           .order("company_name", { ascending: true })
           .order("gst_number", { ascending: true })
       );

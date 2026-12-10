@@ -32,3 +32,25 @@ export function fetchCrmNames() {
 // True when `row` may be shown to the CRM `crm` (null = no scoping).
 // Rows with no crmName field (not ticket rows) and rows with a blank CRM are always shown.
 export const inCrmScope = (row, crm) => !crm || !row?.crmName || normCrm(row.crmName) === crm;
+
+let salesCrmNamesPromise = null;
+
+// The sales CRM names (sss_sales_crm_rotation, migration 0106), loaded once per page load.
+export function fetchSalesCrmNames() {
+  if (!salesCrmNamesPromise) {
+    salesCrmNamesPromise = supabase
+      .from("sss_sales_crm_rotation")
+      .select("crm_name")
+      .order("sort_order", { ascending: true })
+      .then(({ data, error }) => {
+        if (error) throw error;
+        return (data || []).map((r) => normCrm(r.crm_name)).filter(Boolean);
+      })
+      .catch((err) => {
+        console.error("Failed to load sales CRM names:", err);
+        salesCrmNamesPromise = null; // try again next time
+        return [];
+      });
+  }
+  return salesCrmNamesPromise;
+}

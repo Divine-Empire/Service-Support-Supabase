@@ -18,7 +18,7 @@ const CLIENT_TYPES = ["Existing", "New", "Lost"];
 const TYPE_TONE = { Existing: "success", New: "info", Lost: "danger" };
 
 const SELECT_COLS =
-  "uuid, company_name, client_type, service_crm_name, client_name, client_mobile_number, gst_number, state, state_code, billing_address, company_group_name";
+  "uuid, company_name, client_type, service_crm_name, crm_name, client_name, client_mobile_number, gst_number, state, state_code, billing_address, company_group_name";
 
 // A search term is matched literally: % and _ are LIKE wildcards, `,()` would break or=(...).
 const likeTerm = (s) => s.replace(/[\\%_]/g, (m) => `\\${m}`).replace(/[,()"]/g, " ");
@@ -144,7 +144,7 @@ export default function CompanyDetails() {
       </div>
       <DataTable
         headers={[
-          "View", "Company Name", "Client Type", "Service CRM", "Primary Contact", "Mobile",
+          "View", "Company Name", "Client Type", "Service CRM", "Sales CRM", "Primary Contact", "Mobile",
           "GST Number", "State", "State Code", "Billing Address", "Company Group Name",
         ]}
         data={rows}
@@ -167,6 +167,7 @@ export default function CompanyDetails() {
             <td className="px-3.5 py-2.5 align-top text-sm font-semibold text-foreground">{c.company_name || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm">{typeBadge(c.client_type)}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.service_crm_name || DASH}</td>
+            <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.crm_name || DASH}</td>
             <td className="px-3.5 py-2.5 align-top text-sm text-foreground">{c.client_name || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.client_mobile_number || DASH}</td>
             <td className="whitespace-nowrap px-3.5 py-2.5 align-top text-sm text-foreground">{c.gst_number || DASH}</td>
@@ -188,6 +189,7 @@ export default function CompanyDetails() {
               {[
                 ["Client Type", typeBadge(c.client_type)],
                 ["Service CRM", c.service_crm_name],
+                ["Sales CRM", c.crm_name],
                 ["Primary Contact", c.client_name],
                 ["Mobile", c.client_mobile_number],
                 ["GST Number", c.gst_number],
@@ -252,6 +254,7 @@ function CompanyViewDialog({ company, onClose }) {
   const fields = [
     ["Client Type", typeBadge(company.client_type)],
     ["Service CRM", company.service_crm_name],
+    ["Sales CRM", company.crm_name],
     ["GST Number", company.gst_number],
     ["State", company.state],
     ["State Code", company.state_code],

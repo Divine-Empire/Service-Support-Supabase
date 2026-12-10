@@ -23,7 +23,8 @@ import {
   sendVideoCallScheduledNotifications,
 } from "../../lib/notifications/whatsapp";
 import { formatDate, formatTime12hr } from "../../lib/format";
-import { normCrm } from "../../lib/crm";
+import { normCrm, fetchCrmNames, fetchSalesCrmNames } from "../../lib/crm";
+import useAuthStore from "../../store/authStore";
 
 const EMPTY_FORM = {
   clientType: "New",
@@ -99,6 +100,51 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         }
       : EMPTY_FORM
   );
+  // CRM (the ticket's Service CRM) and Sales CRM are read-only while a ticket is being created.
+  // Only an admin editing a ticket gets dropdowns. The CRM change is saved on the ticket; when the
+  // company is a New service client on the client master, the same change (and the Sales CRM) is
+  // also mirrored there through sss_set_new_client_crms.
+  const isAdmin = useAuthStore((s) => s.user?.role === "admin");
+  const [crmOptions, setCrmOptions] = useState([]);
+  const [salesCrmOptions, setSalesCrmOptions] = useState([]);
+  const [salesCrmPick, setSalesCrmPick] = useState(null); // null = not changed
+  useEffect(() => {
+    let alive = true;
+    fetchCrmNames().then((list) => alive && setCrmOptions(list));
+    fetchSalesCrmNames().then((list) => alive && setSalesCrmOptions(list));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const serviceCrmChoices = useMemo(() => {
+    const cur = normCrm(newEnquiryData.crmName);
+    return cur && !crmOptions.includes(cur) ? [...crmOptions, cur] : crmOptions;
+  }, [crmOptions, newEnquiryData.crmName]);
+  // The company's client-master row (prefers a service row) and whether it is a New service client.
+  const masterRow = useMemo(() => {
+    const key = (newEnquiryData.companyName || "").trim().toLowerCase();
+    if (!key) return null;
+    const rows = companyDetails.filter((c) => (c.company_name || "").trim().toLowerCase() === key);
+    return rows.find((c) => c.category === "service") || rows[0] || null;
+  }, [newEnquiryData.companyName, companyDetails]);
+  const isNewServiceClient = !!masterRow && masterRow.category === "service" && masterRow.client_type === "New";
+  const canEditCrms = isEditMode && isAdmin;
+  const canEditSalesCrm = canEditCrms && isNewServiceClient;
+  // Sales CRM of the company (client master crm_name). A new client gets one when the ticket is saved.
+  const masterSalesCrm = useMemo(() => {
+    if (newEnquiryData.clientType === "New" && !isEditMode) return "Auto-assigned on save";
+    const key = (newEnquiryData.companyName || "").trim().toLowerCase();
+    const withCrm = companyDetails.find(
+      (c) => c.crm_name && (c.company_name || "").trim().toLowerCase() === key
+    );
+    return withCrm ? normCrm(withCrm.crm_name) : "";
+  }, [newEnquiryData.clientType, newEnquiryData.companyName, isEditMode, companyDetails]);
+  const salesCrm = salesCrmPick ?? masterSalesCrm;
+  const salesCrmChoices = useMemo(
+    () => (salesCrm && !salesCrmOptions.includes(salesCrm) ? [...salesCrmOptions, salesCrm] : salesCrmOptions),
+    [salesCrmOptions, salesCrm]
+  );
+
   const [newFormSelectedMachines, setNewFormSelectedMachines] = useState(() => splitList(ticket?.machineName));
   const [showMachineDropdown, setShowMachineDropdown] = useState(false);
   const [machineSearchQuery, setMachineSearchQuery] = useState("");
@@ -342,18 +388,32 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           engineer_assign: newEnquiryData.engineerAssign || "",
           ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
-          // An Existing client takes its company CRM; a New client keeps the CRM it was given.
-          ...(newEnquiryData.clientType === "Existing" ? { crm_name: newEnquiryData.crmName || null } : {}),
+          // An Existing client takes its company CRM; an admin may set it for this ticket.
+          // Everyone else leaves a New client's CRM as it is.
+          ...(isAdmin || newEnquiryData.clientType === "Existing" ? { crm_name: newEnquiryData.crmName || null } : {}),
           updated_at: new Date().toISOString(),
           updated_by: userName || null,
         };
 
-        const { error } = await supabase
-          .from("sss_tickets")
-          .update(updatePayload)
-          .eq("ticket_id", editingTicket.ticketId);
+        // Two requests at the same time: the ticket, and (admin, New service client only) the
+        // client master's Service CRM / Sales CRM.
+        const syncMaster = canEditSalesCrm
+          ? supabase.rpc("sss_set_new_client_crms", {
+              p_company: newEnquiryData.companyName,
+              p_service_crm: newEnquiryData.crmName || null,
+              p_sales_crm: salesCrmPick,
+            })
+          : Promise.resolve({ error: null });
+        const [{ error }, { error: masterError }] = await Promise.all([
+          supabase
+            .from("sss_tickets")
+            .update(updatePayload)
+            .eq("ticket_id", editingTicket.ticketId),
+          syncMaster,
+        ]);
 
-        const result = error ? { success: false, error: error.message } : { success: true };
+        const failure = error || masterError;
+        const result = failure ? { success: false, error: failure.message } : { success: true };
 
         if (result.success) {
           toast({
@@ -400,8 +460,8 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           ticket_attachment: ticketAttachmentUrl,
           remarks: newEnquiryData.remarks || "",
           otp: videoCallOtp,
-          // Existing client: the company Service CRM. New client: left empty, and the DB trigger
-          // assigns the CRMs in turn (migration 0104).
+          // Existing client: the company CRM. New client: empty; the DB trigger then assigns the
+          // CRMs in turn and adds the client to the client master (migrations 0104, 0106).
           crm_name: newEnquiryData.clientType === "Existing" ? newEnquiryData.crmName || null : null,
           updated_by: userName || null,
           // Stamps this ticket ready for the next stage (Warranty-Check):
@@ -599,17 +659,57 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="tk-crmName" className="text-sm">CRM Name</Label>
-                <Input id="tk-crmName"
-                  value={
-                    newEnquiryData.crmName ||
-                    (newEnquiryData.clientType === "New" && !isEditMode ? "Auto-assigned on save" : "")
-                  }
-                  readOnly
-                  tabIndex={-1}
-                  placeholder={newEnquiryData.clientType === "Existing" ? "Fills from the selected company" : "-"}
-                  className="bg-gray-100"
-                />
+                <Label htmlFor="tk-crmName" className="text-sm">CRM</Label>
+                {canEditCrms ? (
+                  <Select
+                    onValueChange={(value) => setNewEnquiryData((prev) => ({ ...prev, crmName: value }))}
+                    value={newEnquiryData.crmName || undefined}
+                  >
+                    <SelectTrigger id="tk-crmName">
+                      <SelectValue placeholder="Select CRM" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
+                      {serviceCrmChoices.map((name) => (
+                        <SelectItem key={name} value={name}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input id="tk-crmName"
+                    value={
+                      newEnquiryData.crmName ||
+                      (newEnquiryData.clientType === "New" && !isEditMode ? "Auto-assigned on save" : "")
+                    }
+                    readOnly
+                    tabIndex={-1}
+                    placeholder={newEnquiryData.clientType === "Existing" ? "Fills from the selected company" : "-"}
+                    className="bg-gray-100"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tk-salesCrm" className="text-sm">Sales CRM</Label>
+                {canEditSalesCrm ? (
+                  <Select onValueChange={setSalesCrmPick} value={salesCrm || undefined}>
+                    <SelectTrigger id="tk-salesCrm">
+                      <SelectValue placeholder="Select Sales CRM" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
+                      {salesCrmChoices.map((name) => (
+                        <SelectItem key={name} value={name}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input id="tk-salesCrm"
+                    value={salesCrm}
+                    readOnly
+                    tabIndex={-1}
+                    placeholder={newEnquiryData.clientType === "Existing" ? "Fills from the selected company" : "-"}
+                    className="bg-gray-100"
+                  />
+                )}
               </div>
             </CardContent>
           </Card>
