@@ -588,6 +588,13 @@ function MakeQuotation({ ticket = null }) {
         revisionTicketUuid = rootRow?.ticket_uuid || null;
       }
 
+      // An unlinked quotation never shows in any ticket's Quotation stage (a revision inherits its root's link).
+      const ticketUuid = (isRevising && selectedQuotation ? revisionTicketUuid : null) || quotationData.linkedTicketUuid || null;
+      if (!ticketUuid) {
+        alert("Please select the Lead / Ticket No. this quotation is for - it won't appear in the ticket otherwise.");
+        return;
+      }
+
       const pdfDataUri = await generatePDFFromData(
         { ...quotationData, finalQuotationNo },
         selectedReferences,
@@ -658,12 +665,7 @@ function MakeQuotation({ ticket = null }) {
         special_discount: Number(specialDiscount) || 0,
         pdf_url: pdfUrl,
         grand_total: Number(finalGrandTotal),
-        // Revisions always inherit their root's ticket_uuid (re-fetched
-        // above, not trusted from form state); a brand-new quotation uses
-        // whatever linkedTicketUuid the Lead No./ticket prop flow set.
-        ticket_uuid: (isRevising && selectedQuotation)
-          ? revisionTicketUuid
-          : (quotationData.linkedTicketUuid || null),
+        ticket_uuid: ticketUuid,
       });
 
       if (headerError) {
