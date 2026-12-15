@@ -12,8 +12,21 @@ const getRatesForCalculation = (gstValue) => {
   return parts.every((v) => v === parts[0]) ? [parts.reduce((sum, v) => sum + v, 0)] : parts;
 };
 
-export const checkStateAndCalculateGST = (consignorState, consigneeState) =>
-  !(consignorState && consigneeState && consignorState.toLowerCase().trim() === consigneeState.toLowerCase().trim());
+export const checkStateAndCalculateGST = (
+  consignorState,
+  consigneeState,
+  consignorStateCode = "",
+  consigneeStateCode = ""
+) => {
+  const code1 = String(consignorStateCode || "").trim();
+  const code2 = String(consigneeStateCode || "").trim();
+  if (code1 && code2) return code1 !== code2;
+  return !(
+    consignorState &&
+    consigneeState &&
+    consignorState.toLowerCase().trim() === consigneeState.toLowerCase().trim()
+  );
+};
 
 // Subtotal / tax breakdowns / grand total from the items. item.amount is already net of Disc % and Flat Disc.
 export const recalculateTotals = (items, isIGST, specialDiscount = 0) => {
@@ -167,9 +180,20 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
   const handleInputChange = (field, value) => {
     setQuotationData((prev) => {
       const newData = { ...prev, [field]: value };
-      if (field === "items" || field === "consignorState" || field === "consigneeState") {
+      if (
+        field === "items" ||
+        field === "consignorState" ||
+        field === "consigneeState" ||
+        field === "consignorStateCode" ||
+        field === "consigneeStateCode"
+      ) {
         const items = field === "items" ? value : prev.items;
-        const isIGST = checkStateAndCalculateGST(newData.consignorState, newData.consigneeState);
+        const isIGST = checkStateAndCalculateGST(
+          newData.consignorState,
+          newData.consigneeState,
+          newData.consignorStateCode,
+          newData.consigneeStateCode
+        );
         Object.assign(newData, { isIGST, ...recalculateTotals(items, isIGST, specialDiscount) });
       }
       return newData;
@@ -189,7 +213,12 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
         }
         return updatedItem;
       });
-      const isIGST = checkStateAndCalculateGST(prev.consignorState, prev.consigneeState);
+      const isIGST = checkStateAndCalculateGST(
+        prev.consignorState,
+        prev.consigneeState,
+        prev.consignorStateCode,
+        prev.consigneeStateCode
+      );
       return { ...prev, items: newItems, isIGST, ...recalculateTotals(newItems, isIGST, specialDiscount) };
     });
   };

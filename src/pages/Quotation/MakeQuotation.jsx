@@ -232,7 +232,12 @@ function MakeQuotation({ ticket = null }) {
           }));
         }
 
-        const shouldUseIGST = checkStateAndCalculateGST(loadedData.consignorState, loadedData.consigneeState);
+        const shouldUseIGST = checkStateAndCalculateGST(
+          loadedData.consignorState,
+          loadedData.consigneeState,
+          loadedData.consignorStateCode,
+          loadedData.consigneeStateCode
+        );
         const totals = recalculateTotals(items, shouldUseIGST, specialDiscountFromItems);
 
         // Parse special offers from loaded data

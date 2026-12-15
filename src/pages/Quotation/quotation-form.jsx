@@ -180,7 +180,7 @@ const QuotationForm = ({
             contactName: row.client_name || "",
             contactNo: row.phone_number || "",
             gstin: row.gst_no || "",
-            stateCode: "",
+            stateCode: /^\d{2}/.test(String(row.gst_no || "").trim()) ? String(row.gst_no).trim().slice(0, 2) : "",
           }
         })
 
@@ -221,6 +221,7 @@ const QuotationForm = ({
             contactName: row.client_name || "",
             contactNo: row.phone_number || "",
             gstin: row.gst_no || "",
+            stateCode: /^\d{2}/.test(String(row.gst_no || "").trim()) ? String(row.gst_no).trim().slice(0, 2) : "",
           }
         })
 
@@ -359,6 +360,9 @@ const QuotationForm = ({
     handleInputChange("consigneeContactName", leadData.contactName)
     handleInputChange("consigneeContactNo", leadData.contactNo)
     handleInputChange("consigneeGSTIN", leadData.gstin)
+    if (leadData.stateCode) {
+      handleInputChange("consigneeStateCode", leadData.stateCode)
+    }
     // tickets doesn't store a consignee state — left for manual entry.
 
     // Tag this quotation with the ticket it was built for (nullable FK,
