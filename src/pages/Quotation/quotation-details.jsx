@@ -1,12 +1,13 @@
 "use client"
 import { useState, useEffect } from "react"
+import { supabase } from "../../lib/supabase/client"
+import { useDebounced } from "../../hooks/useDebounced"
 
 
 const QuotationDetails = ({
   quotationData,
   handleInputChange,
   isRevising,
-  existingQuotations,
   selectedQuotation,
   handleQuotationSelect,
   isLoadingQuotation,
@@ -20,10 +21,29 @@ const QuotationDetails = ({
     setLocalSearch(selectedQuotation || "")
   }, [selectedQuotation])
 
+  // Look quotations up in the DB as the user types (table is far past the 1000-row API cap).
+  const [options, setOptions] = useState([])
+  const term = useDebounced(localSearch.trim(), 300)
+  useEffect(() => {
+    if (!isRevising) return
+    let stale = false
+    supabase
+      .from("sss_make_quotation")
+      .select("quotation_no")
+      .ilike("quotation_no", `%${term.replace(/[%_]/g, "")}%`)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data, error }) => {
+        if (error) console.error("Error searching quotations:", error)
+        if (!stale) setOptions((data || []).map((r) => r.quotation_no))
+      })
+    return () => { stale = true }
+  }, [isRevising, term])
+
   const handleSearchChange = (e) => {
     const val = e.target.value
     setLocalSearch(val)
-    if (existingQuotations.includes(val)) {
+    if (options.includes(val)) {
       handleQuotationSelect(val)
     } else if (val === "") {
       handleQuotationSelect("")
@@ -81,11 +101,9 @@ const QuotationDetails = ({
                   className="w-full p-2 border border-gray-300 rounded-md"
                 />
                 <datalist id="quotationList">
-                  {existingQuotations && existingQuotations.length > 0 ? (
-                    existingQuotations.map((quotation, index) => (
-                      <option key={`${quotation}-${index}`} value={quotation} />
-                    ))
-                  ) : null}
+                  {options.map((quotation) => (
+                    <option key={quotation} value={quotation} />
+                  ))}
                 </datalist>
                 {isLoadingQuotation && (
                   <div className="ml-2">

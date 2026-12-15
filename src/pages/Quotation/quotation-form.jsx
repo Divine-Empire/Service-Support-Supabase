@@ -25,7 +25,6 @@ const QuotationForm = ({
   hiddenFields,
   toggleFieldVisibility,
   isRevising,
-  existingQuotations,
   selectedQuotation,
   handleSpecialDiscountChange,
   handleQuotationSelect,
@@ -441,7 +440,6 @@ const QuotationForm = ({
             quotationData={quotationData}
             handleInputChange={handleInputChange}
             isRevising={isRevising}
-            existingQuotations={existingQuotations}
             selectedQuotation={selectedQuotation}
             handleQuotationSelect={handleQuotationSelect}
             isLoadingQuotation={isLoadingQuotation}

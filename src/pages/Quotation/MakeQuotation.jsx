@@ -21,7 +21,6 @@ function MakeQuotation({ ticket = null }) {
   const [quotationLink, setQuotationLink] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [isRevising, setIsRevising] = useState(false);
-  const [existingQuotations, setExistingQuotations] = useState([]);
   const [selectedQuotation, setSelectedQuotation] = useState("");
   const [isLoadingQuotation, setIsLoadingQuotation] = useState(false);
   const [specialDiscount, setSpecialDiscount] = useState(0);
@@ -63,31 +62,6 @@ function MakeQuotation({ ticket = null }) {
     setSpecialDiscount(discount);
     handleSpecialDiscountChange(discount);
   };
-
-  // Fetch existing quotations when component mounts or when revising
-  useEffect(() => {
-    const fetchExistingQuotations = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("sss_make_quotation")
-          .select("quotation_no")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        setExistingQuotations((data || []).map((row) => row.quotation_no));
-      } catch (error) {
-        console.error("Error fetching quotation numbers:", error);
-        setExistingQuotations([]);
-      }
-    };
-
-    fetchExistingQuotations();
-
-    if (isRevising) {
-      fetchExistingQuotations();
-    }
-  }, [isRevising]);
 
   // Initialize quotation number
   useEffect(() => {
@@ -821,7 +795,6 @@ function MakeQuotation({ ticket = null }) {
               hiddenFields={hiddenFields}
               toggleFieldVisibility={toggleFieldVisibility}
               isRevising={isRevising}
-              existingQuotations={existingQuotations}
               selectedQuotation={selectedQuotation}
               handleQuotationSelect={handleQuotationSelect}
               isLoadingQuotation={isLoadingQuotation}
