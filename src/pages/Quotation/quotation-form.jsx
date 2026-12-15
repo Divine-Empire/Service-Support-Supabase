@@ -17,7 +17,6 @@ const QuotationForm = ({
   quotationData,
   handleInputChange,
   handleItemChange,
-  handleFlatDiscountChange,
   handleAddItem,
   handleNoteChange,
   addNote,

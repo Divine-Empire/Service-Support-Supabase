@@ -1,7 +1,19 @@
+import { useEffect, useState } from "react";
 import { Trash2 as TrashIcon } from "lucide-react";
+import { recalculateTotals } from "./use-quotation-data";
+import { fetchUnits } from "../../lib/supabase/dropdown";
+
+const DEFAULT_UNITS = ["Nos", "Pcs", "Kg", "Set"]; // used until the master loads / if it is empty
 
 // One editable line item of the quotation items table.
 export default function ItemRow({ item, index, hideCode, handleItemChange, productData, isLoading, hideProductName, hideDescription, hideGST, hideQty, hideUnits, hideRate, hideDisc, hideFlatDisc, hideAmount, quotationData, specialDiscount, setQuotationData }) {
+  const [units, setUnits] = useState(DEFAULT_UNITS);
+  useEffect(() => {
+    fetchUnits().then((u) => u.length && setUnits(u)).catch((e) => console.error("Error fetching units:", e));
+  }, []);
+  // keep a unit the master no longer lists (e.g. from an older quotation) selectable
+  const unitOptions = units.includes(item.units) || !item.units ? units : [...units, item.units];
+
   return (
     <tr>
       <td className="px-4 py-2">{index + 1}</td>
@@ -165,10 +177,7 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
             className="w-20 p-1 border border-gray-300 rounded-md"
             disabled={isLoading}
           >
-            <option value="Nos">Nos</option>
-            <option value="Pcs">Pcs</option>
-            <option value="Kg">Kg</option>
-            <option value="Set">Set</option>
+            {unitOptions.map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
         </td>
       )}
@@ -254,65 +263,10 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
             );
             if (newItems.length === 0) return;
 
-            const subtotal = newItems.reduce(
-              (sum, i) => sum + i.amount,
-              0
-            );
-            const subtotalAfterDiscount = Math.max(
-              0,
-              subtotal - quotationData.totalFlatDiscount
-            );
-
-            let cgstAmount = 0;
-            let sgstAmount = 0;
-            let igstAmount = 0;
-            let total = 0;
-
-            if (quotationData.isIGST) {
-              igstAmount = Number(
-                (
-                  subtotalAfterDiscount *
-                  (quotationData.igstRate / 100)
-                ).toFixed(2)
-              );
-              total = Number(
-                (
-                  subtotalAfterDiscount +
-                  igstAmount -
-                  (Number(specialDiscount) || 0)
-                ).toFixed(2)
-              );
-            } else {
-              cgstAmount = Number(
-                (
-                  subtotalAfterDiscount *
-                  (quotationData.cgstRate / 100)
-                ).toFixed(2)
-              );
-              sgstAmount = Number(
-                (
-                  subtotalAfterDiscount *
-                  (quotationData.sgstRate / 100)
-                ).toFixed(2)
-              );
-              total = Number(
-                (
-                  subtotalAfterDiscount +
-                  cgstAmount +
-                  sgstAmount -
-                  (Number(specialDiscount) || 0)
-                ).toFixed(2)
-              );
-            }
-
-            setQuotationData({
+                        setQuotationData({
               ...quotationData,
               items: newItems,
-              subtotal,
-              cgstAmount,
-              sgstAmount,
-              igstAmount,
-              total,
+              ...recalculateTotals(newItems, quotationData.isIGST, specialDiscount),
             });
           }}
           disabled={quotationData.items.length <= 1 || isLoading}

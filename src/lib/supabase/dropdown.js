@@ -2,6 +2,13 @@ import { supabase } from "./client";
 
 const PAGE_SIZE = 1000;
 
+// Quotation item units (Master > Dropdown, category 'quotation_unit'); one fetch shared by every item row.
+let unitsPromise;
+export const fetchUnits = () =>
+  (unitsPromise ||= fetchDropdownRows(["quotation_unit"])
+    .then((rows) => rows.map((r) => r.value))
+    .catch((e) => { unitsPromise = undefined; throw e; }));
+
 /**
  * Fetches ALL rows from public.dropdown matching the given categories (every
  * category if omitted), paginating past Supabase's default per-request row

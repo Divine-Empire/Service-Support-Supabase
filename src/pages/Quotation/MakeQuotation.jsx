@@ -9,7 +9,7 @@ import QuotationForm from "./quotation-form";
 import QuotationPreview from "./quotation-preview";
 import { generatePDFFromData } from "./pdf-generator";
 import { getNextQuotationNumber } from "./quotation-service";
-import { useQuotationData } from "./use-quotation-data";
+import { useQuotationData, recalculateTotals, checkStateAndCalculateGST } from "./use-quotation-data";
 import { supabase } from "../../lib/supabase/client";
 
 // `ticket` (optional): the Quotation-stage row this was opened from. It pre-fills the consignee
@@ -44,7 +44,6 @@ function MakeQuotation({ ticket = null }) {
     setQuotationData,
     handleInputChange,
     handleItemChange,
-    handleFlatDiscountChange,
     handleSpecialDiscountChange,
     handleAddItem,
     handleNoteChange,
@@ -121,12 +120,6 @@ function MakeQuotation({ ticket = null }) {
     if (newIsRevising) {
       setSelectedQuotation("");
     }
-  };
-
-  // Helper function to check if IGST should be applied
-  const checkShouldUseIGST = (consignorState, consigneeState) => {
-    if (!consignorState || !consigneeState) return false;
-    return consignorState.toLowerCase().trim() !== consigneeState.toLowerCase().trim();
   };
 
   const handleQuotationSelect = async (quotationNo) => {
@@ -239,45 +232,8 @@ function MakeQuotation({ ticket = null }) {
           }));
         }
 
-        const subtotal = items.reduce(
-          (sum, item) => sum + Number(item.amount),
-          0
-        );
-        const totalFlatDiscount = Number(loadedData.totalFlatDiscount) || 0;
-        const cgstRate = Number(loadedData.cgstRate) || 9;
-        const sgstRate = Number(loadedData.sgstRate) || 9;
-        const igstRate = Number(loadedData.igstRate) || 18;
-        // const taxableAmount = Math.max(0, subtotal - totalFlatDiscount);
-        // const cgstAmount = Number(
-        //   (taxableAmount * (cgstRate / 100)).toFixed(2)
-        // );
-        // const sgstAmount = Number(
-        //   (taxableAmount * (sgstRate / 100)).toFixed(2)
-        // );
-        // const total = Number(
-        //   (
-        //     taxableAmount +
-        //     cgstAmount +
-        //     sgstAmount -
-        //     specialDiscountFromItems
-        //   ).toFixed(2)
-        // );
-        const taxableAmount = Math.max(0, subtotal - totalFlatDiscount);
-        const shouldUseIGST = checkShouldUseIGST(loadedData.consignorState, loadedData.consigneeState);
-
-        let cgstAmount = 0;
-        let sgstAmount = 0;
-        let igstAmount = 0;
-        let total = 0;
-
-        if (shouldUseIGST) {
-          igstAmount = Number((taxableAmount * (igstRate / 100)).toFixed(2));
-          total = Number((taxableAmount + igstAmount - specialDiscountFromItems).toFixed(2));
-        } else {
-          cgstAmount = Number((taxableAmount * (cgstRate / 100)).toFixed(2));
-          sgstAmount = Number((taxableAmount * (sgstRate / 100)).toFixed(2));
-          total = Number((taxableAmount + cgstAmount + sgstAmount - specialDiscountFromItems).toFixed(2));
-        }
+        const shouldUseIGST = checkStateAndCalculateGST(loadedData.consignorState, loadedData.consigneeState);
+        const totals = recalculateTotals(items, shouldUseIGST, specialDiscountFromItems);
 
         // Parse special offers from loaded data
         let specialOffers = [""];
@@ -296,16 +252,8 @@ function MakeQuotation({ ticket = null }) {
         setQuotationData({
           ...loadedData,
           items,
-          subtotal,
-          totalFlatDiscount,
-          cgstRate,
-          sgstRate,
-          igstRate: Number(loadedData.igstRate) || 18,
           isIGST: shouldUseIGST,
-          cgstAmount,
-          sgstAmount,
-          igstAmount,
-          total,
+          ...totals,
           accountNo: loadedData.accountNo || "",
           bankName: loadedData.bankName || "",
           bankAddress: loadedData.bankAddress || "",
@@ -474,24 +422,8 @@ function MakeQuotation({ ticket = null }) {
     setIsSubmitting(true);
 
     try {
-      // Calculate grand total
-      const taxableAmount = Math.max(
-        0,
-        quotationData.subtotal - quotationData.totalFlatDiscount
-      );
-      let grandTotal = 0;
-
-      if (quotationData.isIGST) {
-        const igstAmt = taxableAmount * (quotationData.igstRate / 100);
-        grandTotal = taxableAmount + igstAmt - (Number(specialDiscount) || 0);
-      } else {
-        const cgstAmt = taxableAmount * (quotationData.cgstRate / 100);
-        const sgstAmt = taxableAmount * (quotationData.sgstRate / 100);
-        grandTotal =
-          taxableAmount + cgstAmt + sgstAmt - (Number(specialDiscount) || 0);
-      }
-
-      const finalGrandTotal = Math.max(0, grandTotal).toFixed(2);
+      // Same item-wise GST totals as the form shows
+      const finalGrandTotal = recalculateTotals(quotationData.items, quotationData.isIGST, specialDiscount).total.toFixed(2);
       // const base64Data = await generatePDFFromData(
       //   quotationData,
       //   selectedReferences,
@@ -787,7 +719,6 @@ function MakeQuotation({ ticket = null }) {
               quotationData={quotationData}
               handleInputChange={handleInputChange}
               handleItemChange={handleItemChange}
-              handleFlatDiscountChange={handleFlatDiscountChange}
               handleAddItem={handleAddItem}
               handleNoteChange={handleNoteChange}
               addNote={addNote}

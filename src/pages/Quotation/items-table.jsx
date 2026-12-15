@@ -51,11 +51,8 @@ const ItemsTable = ({
     if (hideAmount) baseSpan -= 1;
     return baseSpan.toString();
   };
-  // Calculate taxable amount properly (subtotal - totalFlatDiscount)
-  const taxableAmount = Math.max(
-    0,
-    quotationData.subtotal - quotationData.totalFlatDiscount
-  );
+  // item.amount is already net of discounts, so the subtotal is the taxable amount
+  const taxableAmount = quotationData.subtotal;
 
   const fieldOptions = [
     { key: "hideCode", label: "Code" },

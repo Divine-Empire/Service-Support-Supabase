@@ -181,32 +181,7 @@ export default function ItemsTableFooter({ hiddenColumns, calculateColSpan, quot
           </td>
           <td className="px-4 py-2">
             ₹
-            {(() => {
-              const taxableAmt = Math.max(
-                0,
-                quotationData.subtotal - quotationData.totalFlatDiscount
-              );
-              let grandTotal = 0;
-
-              if (quotationData.isIGST) {
-                const igstAmt =
-                  taxableAmt * (quotationData.igstRate / 100);
-                grandTotal =
-                  taxableAmt + igstAmt - (Number(specialDiscount) || 0);
-              } else {
-                const cgstAmt =
-                  taxableAmt * (quotationData.cgstRate / 100);
-                const sgstAmt =
-                  taxableAmt * (quotationData.sgstRate / 100);
-                grandTotal =
-                  taxableAmt +
-                  cgstAmt +
-                  sgstAmt -
-                  (Number(specialDiscount) || 0);
-              }
-
-              return Math.max(0, grandTotal).toFixed(2);
-            })()}
+            {(quotationData.total || 0).toFixed(2)}
           </td>
           <td></td>
         </tr>

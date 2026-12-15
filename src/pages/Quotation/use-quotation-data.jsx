@@ -2,6 +2,64 @@
 
 import { useState } from "react";
 
+// Item-wise GST (same as Lead-To-Order): every item carries its own GST% ("18" or "9+9"). Within a state it
+// is split half CGST / half SGST, across states it is all IGST. Items with 0% GST add no tax.
+const roundToTwo = (value) => Number(Number(value || 0).toFixed(2));
+
+const getRatesForCalculation = (gstValue) => {
+  const parts = [...String(gstValue ?? "").matchAll(/(\d+(?:\.\d+)?)/g)].map((m) => Number.parseFloat(m[1]));
+  if (parts.length === 0) return [];
+  return parts.every((v) => v === parts[0]) ? [parts.reduce((sum, v) => sum + v, 0)] : parts;
+};
+
+export const checkStateAndCalculateGST = (consignorState, consigneeState) =>
+  !(consignorState && consigneeState && consignorState.toLowerCase().trim() === consigneeState.toLowerCase().trim());
+
+// Subtotal / tax breakdowns / grand total from the items. item.amount is already net of Disc % and Flat Disc.
+export const recalculateTotals = (items, isIGST, specialDiscount = 0) => {
+  const subtotal = roundToTwo(items.reduce((sum, item) => sum + Number(item.amount || 0), 0));
+  const totalFlatDiscount = items.reduce((sum, item) => sum + Number(item.flatDiscount || 0), 0);
+  const cgstBreakdown = {};
+  const sgstBreakdown = {};
+  const igstBreakdown = {};
+
+  items.forEach((item) => {
+    const amount = Number(item.amount || 0);
+    if (amount <= 0) return;
+    getRatesForCalculation(item.gst).forEach((rate) => {
+      if (rate <= 0) return;
+      if (isIGST) {
+        igstBreakdown[rate] = (igstBreakdown[rate] || 0) + roundToTwo((amount * rate) / 100);
+      } else {
+        const half = roundToTwo((amount * (rate / 2)) / 100);
+        cgstBreakdown[rate / 2] = (cgstBreakdown[rate / 2] || 0) + half;
+        sgstBreakdown[rate / 2] = (sgstBreakdown[rate / 2] || 0) + half;
+      }
+    });
+  });
+
+  const sumValues = (obj) => roundToTwo(Object.values(obj).reduce((acc, v) => acc + v, 0));
+  const sumKeys = (obj) => roundToTwo(Object.keys(obj).reduce((acc, k) => acc + Number.parseFloat(k), 0));
+  const cgstAmount = sumValues(cgstBreakdown);
+  const sgstAmount = sumValues(sgstBreakdown);
+  const igstAmount = sumValues(igstBreakdown);
+
+  return {
+    subtotal,
+    totalFlatDiscount,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
+    cgstRate: sumKeys(cgstBreakdown),
+    sgstRate: sumKeys(sgstBreakdown),
+    igstRate: sumKeys(igstBreakdown),
+    cgstBreakdown,
+    sgstBreakdown,
+    igstBreakdown,
+    total: Math.max(0, roundToTwo(subtotal + cgstAmount + sgstAmount + igstAmount - Number(specialDiscount || 0))),
+  };
+};
+
 export const useQuotationData = (initialSpecialDiscount = 0) => {
   const [specialDiscount, setSpecialDiscount] = useState(
     initialSpecialDiscount
@@ -106,119 +164,14 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
     specialOffers: [""],
   });
 
-  const checkStateAndCalculateGST = (consignorState, consigneeState) => {
-    const statesMatch =
-      consignorState &&
-      consigneeState &&
-      consignorState.toLowerCase().trim() ===
-        consigneeState.toLowerCase().trim();
-    return !statesMatch;
-  };
-
   const handleInputChange = (field, value) => {
     setQuotationData((prev) => {
-      const newData = {
-        ...prev,
-        [field]: value,
-      };
-
-      // NEW: Handle items array update
-      if (field === "items") {
-        newData.items = value;
-
-        // Recalculate totals when items change
-        const totalFlatDiscount = value.reduce(
-          (sum, item) => sum + Number(item.flatDiscount),
-          0
-        );
-        const subtotal = value.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        const taxableAmount = subtotal;
-
-        const shouldUseIGST = checkStateAndCalculateGST(
-          prev.consignorState,
-          prev.consigneeState
-        );
-
-        let cgstAmount = 0;
-        let sgstAmount = 0;
-        let igstAmount = 0;
-
-        if (shouldUseIGST) {
-          igstAmount = Number(
-            (taxableAmount * (prev.igstRate / 100)).toFixed(2)
-          );
-        } else {
-          cgstAmount = Number(
-            (taxableAmount * (prev.cgstRate / 100)).toFixed(2)
-          );
-          sgstAmount = Number(
-            (taxableAmount * (prev.sgstRate / 100)).toFixed(2)
-          );
-        }
-
-        const totalBeforeSpecialDiscount =
-          taxableAmount + cgstAmount + sgstAmount;
-        const total = Math.max(0, totalBeforeSpecialDiscount - specialDiscount);
-
-        Object.assign(newData, {
-          totalFlatDiscount,
-          subtotal,
-          isIGST: shouldUseIGST,
-          cgstAmount,
-          sgstAmount,
-          igstAmount,
-          total,
-        });
-
-        return newData;
+      const newData = { ...prev, [field]: value };
+      if (field === "items" || field === "consignorState" || field === "consigneeState") {
+        const items = field === "items" ? value : prev.items;
+        const isIGST = checkStateAndCalculateGST(newData.consignorState, newData.consigneeState);
+        Object.assign(newData, { isIGST, ...recalculateTotals(items, isIGST, specialDiscount) });
       }
-
-      if (field === "consignorState" || field === "consigneeState") {
-        const shouldUseIGST = checkStateAndCalculateGST(
-          field === "consignorState" ? value : prev.consignorState,
-          field === "consigneeState" ? value : prev.consigneeState
-        );
-
-        newData.isIGST = shouldUseIGST;
-
-        const totalFlatDiscount = prev.items.reduce(
-          (sum, item) => sum + Number(item.flatDiscount),
-          0
-        );
-       const subtotal = prev.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        const taxableAmount = subtotal;
-
-        let cgstAmount = 0;
-        let sgstAmount = 0;
-        let igstAmount = 0;
-
-        if (shouldUseIGST) {
-          igstAmount = Number(
-            (taxableAmount * (prev.igstRate / 100)).toFixed(2)
-          );
-        } else {
-          cgstAmount = Number(
-            (taxableAmount * (prev.cgstRate / 100)).toFixed(2)
-          );
-          sgstAmount = Number(
-            (taxableAmount * (prev.sgstRate / 100)).toFixed(2)
-          );
-        }
-
-        const totalBeforeSpecialDiscount =
-          taxableAmount + cgstAmount + sgstAmount;
-        const total = Math.max(0, totalBeforeSpecialDiscount - specialDiscount);
-
-        Object.assign(newData, {
-          totalFlatDiscount,
-          subtotal,
-          cgstAmount,
-          sgstAmount,
-          igstAmount,
-          total,
-        });
-      }
-
       return newData;
     });
   };
@@ -227,121 +180,24 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
   const handleItemChange = (id, field, value) => {
     setQuotationData((prev) => {
       const newItems = prev.items.map((item) => {
-        if (item.id === id) {
-          const updatedItem = { ...item, [field]: value };
-
-          if (
-            field === "qty" ||
-            field === "rate" ||
-            field === "discount" ||
-            field === "flatDiscount"
-          ) {
-            const baseAmount =
-              Number(updatedItem.qty) * Number(updatedItem.rate);
-            const discountedAmount =
-              baseAmount * (1 - Number(updatedItem.discount) / 100);
-            updatedItem.amount = Math.max(
-              0,
-              discountedAmount - Number(updatedItem.flatDiscount)
-            );
-          }
-
-          return updatedItem;
+        if (item.id !== id) return item;
+        const updatedItem = { ...item, [field]: value };
+        if (["qty", "rate", "discount", "flatDiscount"].includes(field)) {
+          const discountedAmount =
+            Number(updatedItem.qty) * Number(updatedItem.rate) * (1 - Number(updatedItem.discount) / 100);
+          updatedItem.amount = Math.max(0, discountedAmount - Number(updatedItem.flatDiscount));
         }
-        return item;
+        return updatedItem;
       });
-
-      const totalFlatDiscount = newItems.reduce(
-        (sum, item) => sum + Number(item.flatDiscount),
-        0
-      );
-      const subtotal = Number(
-        newItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
-      );
-      const taxableAmount = subtotal;
-
-      const shouldUseIGST = checkStateAndCalculateGST(
-        prev.consignorState,
-        prev.consigneeState
-      );
-
-      let cgstAmount = 0;
-      let sgstAmount = 0;
-      let igstAmount = 0;
-
-      if (shouldUseIGST) {
-        igstAmount = Number((taxableAmount * (prev.igstRate / 100)).toFixed(2));
-      } else {
-        cgstAmount = Number((taxableAmount * (prev.cgstRate / 100)).toFixed(2));
-        sgstAmount = Number((taxableAmount * (prev.sgstRate / 100)).toFixed(2));
-      }
-
-      const totalBeforeSpecialDiscount =
-        taxableAmount + cgstAmount + sgstAmount;
-      const total = Math.max(0, totalBeforeSpecialDiscount - specialDiscount);
-
-      return {
-        ...prev,
-        items: newItems,
-        totalFlatDiscount,
-        subtotal,
-        isIGST: shouldUseIGST,
-        cgstAmount,
-        sgstAmount,
-        igstAmount,
-        total,
-      };
-    });
-  };
-
-  const handleFlatDiscountChange = (value) => {
-    setQuotationData((prev) => {
-      const numValue = Number(value);
-      const subtotal = prev.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-      const taxableAmount = subtotal;
-
-      let cgstAmount = 0;
-      let sgstAmount = 0;
-      let igstAmount = 0;
-
-      if (prev.isIGST) {
-        igstAmount = Number((taxableAmount * (prev.igstRate / 100)).toFixed(2));
-      } else {
-        cgstAmount = Number((taxableAmount * (prev.cgstRate / 100)).toFixed(2));
-        sgstAmount = Number((taxableAmount * (prev.sgstRate / 100)).toFixed(2));
-      }
-
-      const totalBeforeSpecialDiscount =
-        taxableAmount + cgstAmount + sgstAmount;
-      const total = Math.max(0, totalBeforeSpecialDiscount - specialDiscount);
-
-      return {
-        ...prev,
-        totalFlatDiscount: numValue,
-        subtotal: subtotal,
-        cgstAmount,
-        sgstAmount,
-        igstAmount,
-        total,
-      };
+      const isIGST = checkStateAndCalculateGST(prev.consignorState, prev.consigneeState);
+      return { ...prev, items: newItems, isIGST, ...recalculateTotals(newItems, isIGST, specialDiscount) };
     });
   };
 
   const handleSpecialDiscountChange = (value) => {
     const discount = Number(value) || 0;
     setSpecialDiscount(discount);
-
-    setQuotationData((prev) => {
-      const taxableAmount = prev.subtotal;
-      const totalBeforeSpecialDiscount =
-        taxableAmount + prev.cgstAmount + prev.sgstAmount;
-      const newTotal = Math.max(0, totalBeforeSpecialDiscount - discount);
-
-      return {
-        ...prev,
-        total: newTotal,
-      };
-    });
+    setQuotationData((prev) => ({ ...prev, ...recalculateTotals(prev.items, prev.isIGST, discount) }));
   };
 
   const toggleFieldVisibility = (field) => {
@@ -442,7 +298,6 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
     setQuotationData,
     handleInputChange,
     handleItemChange,
-    handleFlatDiscountChange,
     handleSpecialDiscountChange,
     specialDiscount,
     setSpecialDiscount,
