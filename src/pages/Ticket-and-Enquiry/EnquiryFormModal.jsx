@@ -18,6 +18,7 @@ import { ClipboardList, Loader2Icon } from "lucide-react";
 import { useToast } from "../../hooks/use-toast";
 import { supabase } from "../../lib/supabase/client";
 import { computeStagePlanned } from "../../lib/supabase/stagePlanning";
+import { STATE_NAMES } from "../../lib/clientState";
 import {
   sendServiceRequestRegisteredNotification,
   sendVideoCallScheduledNotifications,
@@ -38,6 +39,7 @@ const EMPTY_FORM = {
   siteAddress: "",
   gstNo: "",
   gstAddress: "",
+  clientState: "",
   machineName: "",
   enquiryType: [],
   mentionIssue: "",
@@ -84,6 +86,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         siteAddress: ticket.siteAddress || "",
         gstNo: ticket.gstNo || "",
         gstAddress: ticket.gstAddress || "",
+        clientState: ticket.clientState || "",
         machineName: ticket.machineName || "",
         enquiryType: enquiryTypeList(ticket.enquiryTypes ?? ticket.enquiryType),
         mentionIssue: ticket.mentionIssue || "",
@@ -237,6 +240,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
         if (match) {
           updated.gstNo = match.gst_number || "";
           updated.gstAddress = match.billing_address || "";
+          updated.clientState = match.state || "";
         }
         // Service CRM of the company (blank when the client master has none).
         updated.crmName = match ? normCrm(match.service_crm_name) : "";
@@ -319,6 +323,10 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
       toast({ title: "Validation Error", description: "Company Name is required", variant: "destructive" });
       return;
     }
+    if (newEnquiryData.clientType === "New" && !newEnquiryData.clientState) {
+      toast({ title: "Validation Error", description: "State is required for a New client", variant: "destructive" });
+      return;
+    }
     if (!newEnquiryData.siteAddress || !newEnquiryData.siteAddress.trim()) {
       toast({ title: "Validation Error", description: "Site Address is required", variant: "destructive" });
       return;
@@ -375,6 +383,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           site_address: newEnquiryData.siteAddress || "",
           gst_no: newEnquiryData.gstNo || "",
           gst_address: newEnquiryData.gstAddress || "",
+          client_state: newEnquiryData.clientState || null,
           machine_name: newFormSelectedMachines.join(", "),
           enquiry_type: newEnquiryData.enquiryType,
           mention_issue: newEnquiryData.mentionIssue || "",
@@ -446,6 +455,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
           site_address: newEnquiryData.siteAddress || "",
           gst_no: newEnquiryData.gstNo || "",
           gst_address: newEnquiryData.gstAddress || "",
+          client_state: newEnquiryData.clientState || null,
           machine_name: newFormSelectedMachines.join(", "),
           enquiry_type: newEnquiryData.enquiryType,
           mention_issue: newEnquiryData.mentionIssue || "",
@@ -598,6 +608,7 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                       companyName: value === "New" ? "" : prev.companyName,
                       gstNo: value === "New" ? "" : prev.gstNo,
                       gstAddress: value === "New" ? "" : prev.gstAddress,
+                      clientState: value === "New" ? "" : prev.clientState,
                       crmName: value === "New" && !isEditMode ? "" : prev.crmName
                     }));
                   }}
@@ -890,6 +901,21 @@ export default function EnquiryFormModal({ ticket, masterData, companyDetails, o
                   disabled={newEnquiryData.clientType === "Existing" && newEnquiryData.companyName !== ""}
                   className={newEnquiryData.clientType === "Existing" && newEnquiryData.companyName !== "" ? "bg-gray-100" : ""}
                 />
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tk-clientState" className="text-sm">State{newEnquiryData.clientType === "New" ? " *" : ""}</Label>
+                <Select
+                  onValueChange={(value) => setNewEnquiryData(prev => ({ ...prev, clientState: value }))}
+                  value={newEnquiryData.clientState || undefined}
+                >
+                  <SelectTrigger id="tk-clientState">
+                    <SelectValue placeholder="Select State" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white border border-gray-300 rounded-md shadow-lg">
+                    {STATE_NAMES.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1">

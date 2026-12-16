@@ -24,7 +24,7 @@ export const checkStateAndCalculateGST = (
   return !(
     consignorState &&
     consigneeState &&
-    consignorState.toLowerCase().trim() === consigneeState.toLowerCase().trim()
+    consignorState.replace(/\s+/g, "").toLowerCase() === consigneeState.replace(/\s+/g, "").toLowerCase()
   );
 };
 

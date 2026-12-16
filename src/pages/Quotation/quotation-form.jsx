@@ -11,6 +11,7 @@ import NotesSection from "./notes-section"
 import SpecialOfferSection from "./special-offer-section"
 import { getNextQuotationNumber } from "./quotation-service"
 import { supabase } from "../../lib/supabase/client"
+import { resolveClientDetails } from "../../lib/clientState"
 import { ltoSupabase } from "../../lib/supabase/ltoClient"
 
 const QuotationForm = ({
@@ -363,7 +364,11 @@ const QuotationForm = ({
     if (leadData.stateCode) {
       handleInputChange("consigneeStateCode", leadData.stateCode)
     }
-    // tickets doesn't store a consignee state — left for manual entry.
+    // Tickets don't store the state: State / State Code / Billing Address come from the client master.
+    const client = await resolveClientDetails(companyName, leadData.gstin)
+    handleInputChange("consigneeState", client.state)
+    if (client.stateCode) handleInputChange("consigneeStateCode", client.stateCode)
+    if (client.billingAddress) handleInputChange("shipTo", client.billingAddress)
 
     // Tag this quotation with the ticket it was built for (nullable FK,
     // written on save in MakeQuotation.jsx).

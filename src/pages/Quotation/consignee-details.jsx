@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { getNextQuotationNumber } from "./quotation-service"
+import { STATE_NAMES, stateCodeFromName, resolveClientDetails } from "../../lib/clientState"
 
 const ConsigneeDetails = ({
   quotationData,
@@ -26,6 +27,12 @@ const ConsigneeDetails = ({
       handleInputChange("consigneeContactNo", companyDetails.contactNo)
       handleInputChange("consigneeGSTIN", companyDetails.gstin)
       handleInputChange("consigneeStateCode", companyDetails.stateCode)
+      // State / State Code / Billing Address come from the client master (not stored on the ticket).
+      resolveClientDetails(selectedCompany, companyDetails.gstin).then((c) => {
+        handleInputChange("consigneeState", c.state)
+        if (c.stateCode) handleInputChange("consigneeStateCode", c.stateCode)
+        if (c.billingAddress) handleInputChange("shipTo", c.billingAddress)
+      })
 
       // Update quotation number (items are only auto-filled via Lead No.
       // selection now — typing a Company Name directly no longer looks up
@@ -131,11 +138,19 @@ const ConsigneeDetails = ({
           <label className="block text-sm font-medium">State</label>
           <input
             type="text"
+            list="consigneeStateOptions"
             value={quotationData.consigneeState}
-            onChange={(e) => handleInputChange("consigneeState", e.target.value)}
+            onChange={(e) => {
+              handleInputChange("consigneeState", e.target.value)
+              const code = stateCodeFromName(e.target.value)
+              if (code) handleInputChange("consigneeStateCode", code)
+            }}
             className="w-full p-2 border border-gray-300 rounded-md"
-            placeholder="Enter State"
+            placeholder="Select or enter State"
           />
+          <datalist id="consigneeStateOptions">
+            {STATE_NAMES.map((n) => <option key={n} value={n} />)}
+          </datalist>
         </div>
 
         <div className="grid grid-cols-2 gap-4">

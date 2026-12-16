@@ -78,6 +78,7 @@ export default function TicketAndEnquiry() {
         siteAddress: row.site_address || "",
         gstNo: row.gst_no || "",
         gstAddress: row.gst_address || "",
+        clientState: row.client_state || "",
         machineName: row.machine_name || "",
         enquiryType: enquiryTypeText(row.enquiry_type),
         enquiryTypes: enquiryTypeList(row.enquiry_type),
