@@ -333,6 +333,7 @@ export default function CrmVerification() {
       <ListToolbar
         list={list}
         searchPlaceholder="Search by ticket ID, client, company, engineer or phone..."
+        filtersInDialog
         actions={
           list.tab === "pending" && (
             <Button
