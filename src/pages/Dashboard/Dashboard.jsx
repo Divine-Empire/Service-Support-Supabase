@@ -15,7 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { supabase } from "../../lib/supabase/client";
 import { enquiryTypeList } from "../../lib/enquiryType";
-import { fetchCrmNames, normCrm } from "../../lib/crm";
+import { crmScopeOf, fetchCrmNames, normCrm } from "../../lib/crm";
 import useAuthStore from "../../store/authStore";
 
 // The 5 stages this dashboard has always covered (1:1 with the legacy
@@ -125,10 +125,8 @@ export default function Dashboard() {
         .select("ticket_id, engineer_assign, enquiry_type, company_name, site_address, warranty_check_planned, created_at, crm_name");
       if (ticketsError) throw ticketsError;
 
-      // A CRM user counts only their own tickets plus tickets with no CRM (see lib/crm.js).
-      const crmNames = await fetchCrmNames();
-      const me = normCrm(useAuthStore.getState().user?.name);
-      const myCrm = me && crmNames.includes(me) ? me : null;
+      // A non-admin CRM user counts only their own tickets plus tickets with no CRM (see lib/crm.js).
+      const myCrm = crmScopeOf(useAuthStore.getState().user, await fetchCrmNames());
       const tickets = (ticketsRaw || []).filter((t) => !myCrm || !t.crm_name || normCrm(t.crm_name) === myCrm);
       setAllTicketsCount(tickets.length);
 

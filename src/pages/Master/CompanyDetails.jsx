@@ -30,7 +30,7 @@ const typeBadge = (t) => (t ? <StatusBadge tone={TYPE_TONE[t] || "neutral"}>{t}<
 // Client Master (menu name; the file keeps its old name). Open to every user.
 // Read-only view of the Lead-To-Order client master (lto_client_master_list, with its
 // contact persons in lto_client_contacts and their dates in lto_client_contact_events).
-// Nothing here can be added, edited or deleted. A Service CRM sees only the companies whose
+// Nothing here can be added, edited or deleted. A non-admin Service CRM sees only the companies whose
 // Service CRM is them; everyone else sees every company.
 // Rows are fetched lazily in chunks of 100 (five 20-row pages): the first chunk loads on open,
 // the next one only when the user pages past it.

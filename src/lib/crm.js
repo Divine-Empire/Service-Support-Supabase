@@ -3,7 +3,7 @@ import { supabase } from "./supabase/client";
 // Service CRM scoping (migration 0104).
 // Every sss_tickets row has crm_name (upper-case, or NULL). The CRMs are the rows of
 // sss_crm_rotation. A signed-in user whose full name (trimmed, upper-cased) is one of those
-// CRMs sees only their own tickets plus tickets with no CRM; everyone else sees every ticket.
+// CRMs sees only their own tickets plus tickets with no CRM; everyone else, and every admin, sees all tickets.
 
 export const normCrm = (v) => String(v ?? "").trim().toUpperCase();
 
@@ -28,6 +28,13 @@ export function fetchCrmNames() {
   }
   return crmNamesPromise;
 }
+
+// The CRM whose tickets this user is limited to: their own name when it is in the CRM list,
+// or null (sees all). Admins are never limited, even when they are a CRM themselves.
+export const crmScopeOf = (user, names) => {
+  const me = normCrm(user?.name);
+  return user?.role !== "admin" && me && names.includes(me) ? me : null;
+};
 
 // True when `row` may be shown to the CRM `crm` (null = no scoping).
 // Rows with no crmName field (not ticket rows) and rows with a blank CRM are always shown.
