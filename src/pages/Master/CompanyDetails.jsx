@@ -28,7 +28,7 @@ const likeTerm = (s) => s.replace(/[\\%_]/g, (m) => `\\${m}`).replace(/[,()"]/g,
 const typeBadge = (t) => (t ? <StatusBadge tone={TYPE_TONE[t] || "neutral"}>{t}</StatusBadge> : DASH);
 
 // Client Master (menu name; the file keeps its old name). Open to every user.
-// Read-only view of the Lead-To-Order client master (lto_client_master_with_status, with its
+// Read-only view of the Lead-To-Order client master (lto_client_master_list, with its
 // contact persons in lto_client_contacts and their dates in lto_client_contact_events).
 // Nothing here can be added, edited or deleted. A Service CRM sees only the companies whose
 // Service CRM is them; everyone else sees every company.
@@ -67,7 +67,7 @@ export default function CompanyDetails() {
     setLoading(true);
     try {
       let q = ltoSupabase
-        .from("lto_client_master_with_status")
+        .from("lto_client_master_list")
         .select(SELECT_COLS, { count: "exact" })
         .order("company_name", { ascending: true })
         .order("gst_number", { ascending: true });
