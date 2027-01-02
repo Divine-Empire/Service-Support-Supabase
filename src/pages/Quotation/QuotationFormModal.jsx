@@ -58,7 +58,7 @@ export default function QuotationFormModal({ ticket, historyEdit, masterData, on
         .from("sss_make_quotation")
         .select("quotation_no, grand_total, pdf_url, created_at")
         .eq("ticket_uuid", ticketUuid)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setGeneratedQuotations(data || []);
@@ -373,10 +373,11 @@ export default function QuotationFormModal({ ticket, historyEdit, masterData, on
                     required
                   >
                     <option value="">Select quotation number</option>
-                    {generatedQuotations.map((q) => (
+                    {generatedQuotations.map((q, i) => (
                       <option key={q.quotation_no} value={q.quotation_no}>
                         {q.quotation_no}
                         {q.grand_total ? ` — ₹${q.grand_total}` : ""}
+                        {i === 0 ? " (Latest)" : ""}
                       </option>
                     ))}
                   </select>

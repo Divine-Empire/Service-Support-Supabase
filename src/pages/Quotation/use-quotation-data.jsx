@@ -209,7 +209,7 @@ export const useQuotationData = (initialSpecialDiscount = 0) => {
         if (["qty", "rate", "discount", "flatDiscount"].includes(field)) {
           const discountedAmount =
             Number(updatedItem.qty) * Number(updatedItem.rate) * (1 - Number(updatedItem.discount) / 100);
-          updatedItem.amount = Math.max(0, discountedAmount - Number(updatedItem.flatDiscount));
+          updatedItem.amount = Math.max(0, roundToTwo(discountedAmount - Number(updatedItem.flatDiscount)));
         }
         return updatedItem;
       });

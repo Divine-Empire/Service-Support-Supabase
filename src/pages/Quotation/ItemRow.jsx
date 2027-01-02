@@ -151,15 +151,15 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
         <td className="px-4 py-2">
           <input
             type="number"
+            min="0"
+            step="any"
             value={item.qty}
-            onChange={(e) =>
-              handleItemChange(
-                item.id,
-                "qty",
-                Number.parseInt(e.target.value) || 0
-              )
-            }
-            className="w-16 p-1 border border-gray-300 rounded-md"
+            onKeyDown={(e) => ["-", "+", "e", "E"].includes(e.key) && e.preventDefault()}
+            onChange={(e) => {
+              // kept as typed (not parsed) so "1." and "1.0" survive while typing 1.05
+              if (/^\d*\.?\d{0,3}$/.test(e.target.value)) handleItemChange(item.id, "qty", e.target.value);
+            }}
+            className="w-20 p-1 border border-gray-300 rounded-md"
             placeholder="0"
             required
             disabled={isLoading}
@@ -186,12 +186,15 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
         <td className="px-4 py-2">
           <input
             type="number"
+            min="0"
+            step="any"
             value={item.rate}
+            onKeyDown={(e) => e.key === "-" && e.preventDefault()}
             onChange={(e) =>
               handleItemChange(
                 item.id,
                 "rate",
-                Number.parseFloat(e.target.value) || 0
+                Math.max(0, Number.parseFloat(e.target.value) || 0)
               )
             }
             className="w-24 p-1 border border-gray-300 rounded-md"
@@ -207,11 +210,12 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
           <input
             type="number"
             value={item.discount}
+            onKeyDown={(e) => e.key === "-" && e.preventDefault()}
             onChange={(e) =>
               handleItemChange(
                 item.id,
                 "discount",
-                Number.parseFloat(e.target.value) || 0
+                Math.max(0, Number.parseFloat(e.target.value) || 0)
               )
             }
             className="w-20 p-1 border border-gray-300 rounded-md"
@@ -228,11 +232,12 @@ export default function ItemRow({ item, index, hideCode, handleItemChange, produ
           <input
             type="number"
             value={item.flatDiscount}
+            onKeyDown={(e) => e.key === "-" && e.preventDefault()}
             onChange={(e) =>
               handleItemChange(
                 item.id,
                 "flatDiscount",
-                Number.parseFloat(e.target.value) || 0
+                Math.max(0, Number.parseFloat(e.target.value) || 0)
               )
             }
             className="w-24 p-1 border border-gray-300 rounded-md"

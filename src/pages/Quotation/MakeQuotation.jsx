@@ -424,6 +424,12 @@ function MakeQuotation({ ticket = null }) {
       return;
     }
 
+    const badQtyRow = quotationData.items.findIndex((item) => !(Number(item.qty) > 0));
+    if (badQtyRow !== -1) {
+      alert(`Item ${badQtyRow + 1}: Qty must be greater than 0`);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -589,7 +595,7 @@ function MakeQuotation({ ticket = null }) {
         name: item.name || "",
         description: item.description || "",
         gst: item.gst || 0,
-        qty: item.qty || 0,
+        qty: Number(item.qty),
         units: item.units || "Nos",
         rate: item.rate || 0,
         discount: item.discount || 0,

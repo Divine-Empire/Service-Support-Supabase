@@ -513,9 +513,9 @@ const colStyles = {
   "S No.": { width: "4.5%", textAlign: "center" },
   "Code": { width: "8%", textAlign: "left" },
   "Product Name": { width: "14%", textAlign: "left" },
-  "Description": { width: "27%", textAlign: "left" },
+  "Description": { width: "25%", textAlign: "left" },
   "GST %": { width: "4.5%", textAlign: "center" },
-  "Qty": { width: "3.5%", textAlign: "center" },
+  "Qty": { width: "5.5%", textAlign: "center" },
   "Units": { width: "4%", textAlign: "center" },
   "Rate": { width: "11%", textAlign: "right" },
   "Disc %": { width: "3.5%", textAlign: "center" },
@@ -631,7 +631,7 @@ const QuotationPDFDocument = ({
       !hiddenColumns?.hideCGST &&
       !hiddenColumns?.hideSGST);
 
-  const totalQty = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const totalQty = Number(items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0).toFixed(3));
 
   const totalDiscount =
     items.reduce(
@@ -647,7 +647,7 @@ const QuotationPDFDocument = ({
     if (header === "Product Name") return wrapLongWords(item.name || " ");
     if (header === "Description") return wrapLongWords(item.description || " ");
     if (header === "GST %") return `${item.gst || 18}%`;
-    if (header === "Qty") return String(Number(item.qty) || 1);
+    if (header === "Qty") return String(Number(item.qty) || 0);
     if (header === "Units") return String(item.units || "Nos");
     if (header === "Rate") return `₹${formatCurrency(item.rate || 0)}`;
     if (header === "Disc %") return `${item.discount || 0}%`;

@@ -29,10 +29,10 @@ export default function ItemsTableFooter({ hiddenColumns, calculateColSpan, quot
             Total Qty:
           </td>
           <td className="px-4 py-2">
-            {quotationData.items.reduce(
+            {Number(quotationData.items.reduce(
               (sum, item) => sum + (Number(item.qty) || 0),
               0
-            )}
+            ).toFixed(3))}
           </td>
           <td></td>
         </tr>
@@ -127,8 +127,9 @@ export default function ItemsTableFooter({ hiddenColumns, calculateColSpan, quot
             <input
               type="number"
               value={specialDiscount}
+              onKeyDown={(e) => e.key === "-" && e.preventDefault()}
               onChange={(e) => {
-                const value = e.target.value;
+                const value = e.target.value.replace("-", "");
                 setSpecialDiscount(value);
                 handleSpecialDiscountChange(value);
               }}
